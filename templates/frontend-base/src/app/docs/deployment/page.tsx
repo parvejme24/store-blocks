@@ -161,7 +161,7 @@ export default function DeploymentGuidePage() {
       {/* Production Checklist */}
       <section id="checklist" className="scroll-mt-24 rounded-2xl border bg-card p-6 md:p-8 shadow-xs space-y-6">
         <div className="flex items-center gap-3 border-b pb-4">
-          <div className="rounded-xl bg-emerald-500/10 p-2 text-emerald-600">
+          <div className="rounded-xl bg-emerald-500/10 p-2 text-emerald-600 dark:text-emerald-400">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>

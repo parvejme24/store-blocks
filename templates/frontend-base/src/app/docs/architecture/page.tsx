@@ -34,7 +34,7 @@ export default function ArchitectureDocPage() {
           <span className="mx-2 text-muted-foreground">→</span>
           <span className="text-primary font-bold">Repository (Interface)</span>
           <span className="mx-2 text-muted-foreground">→</span>
-          <span className="text-emerald-600 font-bold">Mongoose | Drizzle</span>
+          <span className="text-emerald-600 dark:text-emerald-400 font-bold">Mongoose | Drizzle</span>
         </div>
 
         <div className="grid gap-3 pt-2">
