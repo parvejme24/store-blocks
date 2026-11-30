@@ -1,10 +1,17 @@
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { StoreFrame } from "@/components/store/StoreFrame";
 import { getCatalog } from "@/lib/catalog";
 import { STORE_TEMPLATES } from "@/templates/registry";
 
 export function generateStaticParams() {
   return STORE_TEMPLATES.map((template) => ({ theme: template.id }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ theme: string }> }): Promise<Metadata> {
+  const { theme } = await params;
+  const template = STORE_TEMPLATES.find((item) => item.id === theme);
+  return { title: template?.name ?? "Store", description: template?.description };
 }
 
 /** A complete website for one store theme: its own home page and catalogue. */
