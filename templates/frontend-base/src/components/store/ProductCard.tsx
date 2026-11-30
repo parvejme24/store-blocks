@@ -1,12 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { ShoppingBag, Star } from "lucide-react";
 import { formatPrice } from "@/lib/format";
-import { useStoreBasePath } from "./StoreProviders";
+import { useOptionalDemoCart, useOptionalWishlist, useStoreBasePath } from "./StoreProviders";
+import { SafeImage } from "./SafeImage";
+import { CartButton, WishlistButton, type CartButtonState } from "./ProductActions";
 
 export type ProductCardData = {
+  /** Product id. Falls back to the slug for the cart when missing. */
+  id?: string;
   name: string;
   slug: string;
   priceMinor: number;
@@ -17,6 +22,16 @@ export type ProductCardData = {
   stock?: number;
   rating?: number;
 };
+
+/** How long the "Added" tick shows before a moved item leaves the wishlist. */
+export const MOVE_DELAY_MS = 750;
+
+/**
+ * True once the page has hydrated. Cards in the first render stay fully visible (so the grid
+ * is never blank before JavaScript runs, and search engines see it); cards that appear later,
+ * e.g. after changing a filter, fade in.
+ */
+let pageHydrated = false;
 
 function stockLabel(stock: number | undefined) {
   if (stock === undefined) return null;
@@ -29,28 +44,64 @@ function stockLabel(stock: number | undefined) {
  * Product tile for grids. Colours come from the active template's tokens.
  * Fades in when it scrolls into view and lifts slightly on hover.
  */
-export function ProductCard({ product }: { product: ProductCardData }) {
+export function ProductCard({
+  product,
+  moveToCart = false
+}: {
+  product: ProductCardData;
+  /** Wishlist page: adding to cart also removes the product from the wishlist. */
+  moveToCart?: boolean;
+}) {
   const stock = stockLabel(product.stock);
+  const [fadeIn] = useState(() => pageHydrated);
+  useEffect(() => {
+    pageHydrated = true;
+  }, []);
   const basePath = useStoreBasePath();
+  const cart = useOptionalDemoCart();
+  const wishlist = useOptionalWishlist();
+  const [added, setAdded] = useState(false);
+  const productId = product.id ?? product.slug;
+  const soldOut = product.stock !== undefined && product.stock <= 0;
+  const inCart = Boolean(cart?.ready && cart.lines.some((line) => line.product.id === productId));
+  const saved = Boolean(wishlist?.ready && wishlist.has(productId));
+  // Keep cart links inside the current storefront.
+  const cartHref = `${basePath}/cart`;
+
+  // Reset the "added" tick after a moment.
+  useEffect(() => {
+    if (!added) return;
+    const id = window.setTimeout(() => setAdded(false), 1400);
+    return () => window.clearTimeout(id);
+  }, [added]);
+
+  const addToCart = async () => {
+    if (!cart || soldOut) return;
+    const success = await cart.addItem({ ...product, id: productId });
+    if (success === false) return;
+    setAdded(true);
+    // Let the "Added" tick show before the card leaves the wishlist.
+    if (moveToCart) window.setTimeout(() => wishlist?.remove(productId), MOVE_DELAY_MS);
+  };
+
+  const toggleWishlist = () => wishlist?.toggle({ ...product, id: productId });
+  const cartState: CartButtonState = soldOut ? "soldout" : added ? "added" : inCart ? "view" : "add";
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 20 }}
+      initial={fadeIn ? { opacity: 0, y: 20 } : false}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-40px" }}
       transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
       whileHover={{ y: -4 }}
-      className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-primary/40 hover:shadow-xl hover:shadow-primary/10"
+      className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-primary/30 hover:shadow-lg hover:shadow-foreground/5"
     >
       <div className="relative aspect-[4/5] overflow-hidden bg-gradient-to-br from-muted via-card to-accent">
         {product.imageUrl ? (
-          // Product images come from the configured storage provider, so they are not optimized here.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <SafeImage
             src={product.imageUrl}
             alt={product.imageAlt ?? product.name}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none"
+            className="h-full w-full transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none"
           />
         ) : (
           <div className="flex h-full items-center justify-center">
@@ -58,9 +109,17 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           </div>
         )}
         {product.category && (
-          <span className="absolute left-2.5 top-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full border border-border bg-background/70 px-2.5 py-0.5 text-[11px] font-medium text-foreground backdrop-blur sm:left-3 sm:top-3">
+          <span className="absolute left-2.5 top-2.5 max-w-[calc(100%-4rem)] truncate rounded-full border border-border bg-background/70 px-2.5 py-0.5 text-[11px] font-medium text-foreground backdrop-blur sm:left-3 sm:top-3">
             {product.category}
           </span>
+        )}
+        {wishlist && (
+          <WishlistButton
+            saved={saved}
+            onToggle={toggleWishlist}
+            productName={product.name}
+            className="!absolute right-2.5 top-2.5 sm:right-3 sm:top-3"
+          />
         )}
       </div>
 
@@ -86,9 +145,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           <span className="text-sm font-semibold tabular-nums text-foreground sm:text-base">
             {formatPrice(product.priceMinor, product.currency)}
           </span>
-          <span className="text-xs font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100">
-            View &rarr;
-          </span>
+          {cart && <CartButton state={cartState} onAdd={addToCart} cartHref={cartHref} productName={product.name} addLabel={moveToCart ? "Move to cart" : "Add"} />}
         </div>
       </div>
     </motion.article>
