@@ -1,68 +1,43 @@
 "use client";
 
-import { useState } from "react";
-import type { TokenName } from "@/templates/types";
+import { motion, useReducedMotion } from "motion/react";
+import { ArrowUpRight } from "lucide-react";
+import { SafeImage } from "./SafeImage";
+import type { DemoBanner, TokenName } from "@/templates/types";
 
 type ThemeThumbnailProps = {
   name: string;
   category: string;
   tokens: Record<TokenName, string>;
-  /** Optional preview image. Recommended size: 1600 x 1000 px (16:10), WebP or JPG. */
+  /** A custom cover image overrides the theme's hero photograph. */
   src?: string;
+  hero?: DemoBanner;
 };
 
-/**
- * Theme preview frame with a fixed 16:10 ratio, so every card is the same size.
- * With an image: a shimmer skeleton shows until it loads.
- * Without one (or if it fails to load): a colour-token preview labelled with the category name.
- */
-export function ThemeThumbnail({ name, category, tokens, src }: ThemeThumbnailProps) {
-  const [status, setStatus] = useState<"loading" | "loaded" | "error">(src ? "loading" : "error");
-  const showImage = Boolean(src) && status !== "error";
-
+/** Image-led store cover with readable labels at every card size. */
+export function ThemeThumbnail({ name, category, tokens, src, hero }: ThemeThumbnailProps) {
+  const reduceMotion = useReducedMotion();
   return (
-    <div
-      className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-border"
-      style={{ background: `hsl(${tokens.background})` }}
+    <motion.div
+      initial="rest"
+      whileHover={reduceMotion ? "rest" : "hover"}
+      className="relative isolate aspect-[16/10] w-full overflow-hidden rounded-xl"
+      style={{ background: `hsl(${tokens.muted})` }}
     >
-      {showImage && status === "loading" && (
-        <div aria-hidden="true" className="absolute inset-0 overflow-hidden bg-muted">
-          <div className="animate-shimmer absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-foreground/10 to-transparent" />
-        </div>
-      )}
-
-      {showImage && (
-        <img
-          src={src}
-          alt={`${name} store preview`}
-          width={1600}
-          height={1000}
-          loading="lazy"
-          decoding="async"
-          onLoad={() => setStatus("loaded")}
-          onError={() => setStatus("error")}
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${
-            status === "loaded" ? "opacity-100" : "opacity-0"
-          }`}
-        />
-      )}
-
-      {!showImage && (
-        <div className="absolute inset-0 flex flex-col justify-between p-4">
-          <div className="flex h-[60%] items-end gap-2">
-            <span className="h-full w-1/4 rounded-md" style={{ background: `hsl(${tokens.card})` }} />
-            <span className="h-[85%] w-1/4 rounded-md" style={{ background: `hsl(${tokens.primary})` }} />
-            <span className="h-[45%] w-1/4 rounded-md" style={{ background: `hsl(${tokens.accent})` }} />
-            <span className="h-[70%] w-1/4 rounded-md" style={{ background: `hsl(${tokens.muted})` }} />
+      <motion.div variants={{ rest: { scale: 1 }, hover: { scale: 1.04 } }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="absolute inset-0 -z-20">
+        <SafeImage src={src ?? hero?.image} alt={`${name} store collection`} className="h-full w-full" />
+      </motion.div>
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/15 to-black/10" />
+      <div className="flex h-full flex-col justify-between p-4 sm:p-5">
+        <span className="w-fit rounded-full border border-white/30 bg-black/30 px-3 py-1 text-[10px] font-medium tracking-wide text-white backdrop-blur-sm">{category}</span>
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-white/75">Explore the collection</p>
+            <p className="mt-1 text-xl font-semibold leading-tight tracking-tight text-white">{name}</p>
           </div>
-          <p
-            className="self-start rounded-md px-2.5 py-1 text-xs font-semibold tracking-wide"
-            style={{ background: `hsl(${tokens.card})`, color: `hsl(${tokens.foreground})` }}
-          >
-            {category}
-          </p>
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white backdrop-blur-sm"><ArrowUpRight className="h-4 w-4" /></span>
         </div>
-      )}
-    </div>
+      </div>
+    </motion.div>
   );
 }
