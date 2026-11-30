@@ -6,7 +6,7 @@ import {
   PaymentVerification,
   PaymentCallbackRequest,
   PaymentWebhookRequest
-} from "../../../../packages/module-kit/src/index.js";
+} from "../../../shared/index.js";
 
 export class StripePaymentAdapter implements PaymentAdapter {
   readonly id = "stripe";

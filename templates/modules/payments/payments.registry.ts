@@ -1,4 +1,4 @@
-import { PaymentAdapter } from "../../../../packages/module-kit/src/index.js";
+import { PaymentAdapter } from "../../shared/index.js";
 
 const adapters = new Map<string, PaymentAdapter>();
 

@@ -1,0 +1,14 @@
+{
+  "name": "payment-sslcommerz",
+  "label": "SSLCommerz",
+  "description": "Bangladeshi payment gateway: cards, bKash, Nagad, Rocket, Upay and internet banking. Supports sandbox mode.",
+  "type": "payment",
+  "dependsOn": [],
+  "uses": [],
+  "env": [
+    "SSLCOMMERZ_STORE_ID",
+    "SSLCOMMERZ_STORE_PASSWORD",
+    "SSLCOMMERZ_IS_SANDBOX"
+  ],
+  "since": "0.1.0"
+}
