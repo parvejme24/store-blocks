@@ -1,0 +1,35 @@
+{
+  "name": "storefront",
+  "label": "Storefront forms",
+  "description": "Persistent customer contact messages and newsletter subscriptions.",
+  "type": "core",
+  "dependsOn": [
+    "cart",
+    "wishlist"
+  ],
+  "uses": [],
+  "optionalEnv": [
+    "SMTP_HOST",
+    "SMTP_PORT",
+    "SMTP_USER",
+    "SMTP_PASS",
+    "SMTP_FROM"
+  ],
+  "variants": {
+    "db": {
+      "mongodb": {
+        "path": "db/mongodb",
+        "dependencies": {
+          "mongoose": "^8"
+        }
+      },
+      "postgresql": {
+        "path": "db/postgresql"
+      }
+    }
+  },
+  "backend": {
+    "basePath": "/api/storefront"
+  },
+  "since": "0.1.0"
+}

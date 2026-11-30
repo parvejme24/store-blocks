@@ -110,7 +110,7 @@ async function main() {
     .option("--db <database>", "Database: mongodb or postgresql")
     .option("--storage <storage>", "Media storage: cloudinary, s3, or local")
     .option("--payments <methods>", "Comma-separated payment methods (cod,sslcommerz,stripe)")
-    .option("--layout <layout>", "Store type: fashion, electronics, grocery, cosmetics, medicine, organic, general, landing")
+    .option("--layout <layout>", "Store type: fashion, electronics, grocery, cosmetics, medicine, organic, honey, khejur-gur, dry-fruits, honey-landing, gur-bundle, fashion-landing, grocery-landing, cosmetics-landing, medicine-landing, organic-landing, dry-fruits-landing, electronics-landing, general-landing, general, landing")
     .option("--theme <theme>", "Design theme: minimal, bold, elegant")
     .option("--features <features>", "Comma-separated optional features")
     .option("-y, --yes", "Skip interactive prompts and use defaults/flags")

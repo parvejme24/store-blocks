@@ -1,0 +1,39 @@
+{
+  "contact": {
+    "phoneDisplay": "+880 1700-000000",
+    "phoneTel": "+8801700000000",
+    "whatsapp": "8801700000000",
+    "email": "support@example.com",
+    "address": "House 12, Road 5, Dhanmondi, Dhaka 1205, Bangladesh",
+    "addressShort": "Dhaka, Bangladesh",
+    "mapsUrl": "",
+    "callHours": "Saturday – Thursday",
+    "whatsappReplyTime": "Quick replies",
+    "hours": [
+      { "days": "Saturday – Thursday", "time": "10:00 AM – 8:00 PM" },
+      { "days": "Friday", "time": "3:00 PM – 8:00 PM" }
+    ],
+    "replyTime": "We usually reply within a few hours."
+  },
+  "socialLinks": {
+    "facebook": "https://www.facebook.com/",
+    "instagram": "https://www.instagram.com/",
+    "youtube": "https://www.youtube.com/",
+    "tiktok": "https://www.tiktok.com/",
+    "x": "https://x.com/"
+  },
+  "faqs": [
+    {
+      "q": "How long does delivery take?",
+      "a": "Inside the city usually 1–2 days; elsewhere in Bangladesh 2–4 days. You get a tracking update when your parcel ships."
+    },
+    {
+      "q": "Can I pay cash on delivery?",
+      "a": "Yes. You can also pay online with bKash, Nagad, Rocket, Upay or a card through SSLCommerz."
+    },
+    {
+      "q": "How do returns work?",
+      "a": "Contact us within 7 days of delivery with your order number. We arrange the pickup and refund or exchange the item."
+    }
+  ]
+}

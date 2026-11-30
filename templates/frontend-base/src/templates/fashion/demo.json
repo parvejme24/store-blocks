@@ -1,0 +1,195 @@
+{
+  "announcement": "Free shipping over ৳3,000 · Free exchanges within 14 days",
+  "hero": {
+    "title": "Dressed for the season ahead",
+    "subtitle": "Considered tailoring, natural fibres and quiet details, made to be worn every day.",
+    "eyebrow": "Autumn / Winter edit",
+    "cta": "Shop new in",
+    "image": "/ai/fashion/hero.jpg"
+  },
+  "sidePromos": [
+    {
+      "title": "The tailored coat",
+      "subtitle": "Lookbook 01",
+      "eyebrow": "Women",
+      "image": "/ai/fashion/side-1.jpg"
+    },
+    {
+      "title": "Weekend essentials",
+      "subtitle": "Shirts and knitwear",
+      "eyebrow": "Men",
+      "image": "/ai/fashion/side-2.jpg"
+    }
+  ],
+  "categories": [
+    {
+      "title": "Women",
+      "subtitle": "Dresses and tailoring",
+      "image": "/ai/fashion/category-1.jpg"
+    },
+    {
+      "title": "Men",
+      "subtitle": "Shirts and outerwear",
+      "image": "/ai/fashion/category-2.jpg"
+    },
+    {
+      "title": "Knitwear",
+      "subtitle": "Merino and cashmere",
+      "image": "/ai/fashion/category-3.jpg"
+    },
+    {
+      "title": "Bags",
+      "subtitle": "Leather goods",
+      "image": "/ai/fashion/category-4.jpg"
+    },
+    {
+      "title": "Shoes",
+      "subtitle": "Heels and loafers",
+      "image": "/ai/fashion/category-5.jpg"
+    },
+    {
+      "title": "Accessories",
+      "subtitle": "Sunglasses and belts",
+      "image": "/ai/fashion/category-6.jpg"
+    }
+  ],
+  "promos": [
+    {
+      "title": "Quiet luxury, made to be worn daily",
+      "subtitle": "Discover the collection",
+      "eyebrow": "New season",
+      "cta": "Discover",
+      "image": "/ai/fashion/promo-1.jpg"
+    },
+    {
+      "title": "The knitwear edit",
+      "subtitle": "Soft layers for cooler days",
+      "eyebrow": "Up to 30% off",
+      "cta": "Shop knitwear",
+      "image": "/ai/fashion/promo-2.jpg"
+    }
+  ],
+  "brands": [
+    "Atelier North",
+    "Linen House",
+    "Merino Lane",
+    "Maison Cotte",
+    "Fold & Form",
+    "Studio Ash"
+  ],
+  "testimonials": [
+    {
+      "quote": "The linen shirt fits beautifully and feels even better after a wash. Easily my favourite this season.",
+      "name": "Sadia R.",
+      "location": "Dhaka"
+    },
+    {
+      "quote": "Exchanges were painless. The new size arrived in two days with a handwritten note.",
+      "name": "Imran K.",
+      "location": "Khulna"
+    },
+    {
+      "quote": "Quality you can feel. The overcoat is warm, light and perfectly cut.",
+      "name": "Farhana M.",
+      "location": "Rajshahi"
+    }
+  ],
+  "products": [
+    {
+      "id": "f1",
+      "name": "Relaxed Linen Shirt",
+      "slug": "relaxed-linen-shirt",
+      "priceMinor": 186000,
+      "currency": "BDT",
+      "category": "Men",
+      "stock": 22,
+      "rating": 4.5,
+      "imageUrl": "/ai/fashion/product-f1.jpg",
+      "imageAlt": "Relaxed Linen Shirt"
+    },
+    {
+      "id": "f2",
+      "name": "Wool Blend Overcoat",
+      "slug": "wool-blend-overcoat",
+      "priceMinor": 920000,
+      "currency": "BDT",
+      "category": "Women",
+      "stock": 4,
+      "rating": 4.9,
+      "imageUrl": "/ai/fashion/product-f2.jpg",
+      "imageAlt": "Wool Blend Overcoat"
+    },
+    {
+      "id": "f3",
+      "name": "Pleated Midi Skirt",
+      "slug": "pleated-midi-skirt",
+      "priceMinor": 215000,
+      "currency": "BDT",
+      "category": "Women",
+      "stock": 14,
+      "rating": 4.4,
+      "imageUrl": "/ai/fashion/product-f3.jpg",
+      "imageAlt": "Pleated Midi Skirt"
+    },
+    {
+      "id": "f4",
+      "name": "Structured Leather Tote",
+      "slug": "structured-leather-tote",
+      "priceMinor": 640000,
+      "currency": "BDT",
+      "category": "Bags",
+      "stock": 7,
+      "rating": 4.7,
+      "imageUrl": "/ai/fashion/product-f4.jpg",
+      "imageAlt": "Structured Leather Tote"
+    },
+    {
+      "id": "f5",
+      "name": "Ribbed Merino Crewneck",
+      "slug": "ribbed-merino-crewneck",
+      "priceMinor": 265000,
+      "currency": "BDT",
+      "category": "Knitwear",
+      "stock": 0,
+      "rating": 4.6,
+      "imageUrl": "/ai/fashion/product-f5.jpg",
+      "imageAlt": "Ribbed Merino Crewneck"
+    },
+    {
+      "id": "f6",
+      "name": "Tapered Chino Trousers",
+      "slug": "tapered-chino-trousers",
+      "priceMinor": 158000,
+      "currency": "BDT",
+      "category": "Men",
+      "stock": 30,
+      "rating": 4.2,
+      "imageUrl": "/ai/fashion/product-f6.jpg",
+      "imageAlt": "Tapered Chino Trousers"
+    },
+    {
+      "id": "f7",
+      "name": "Pointed Leather Heels",
+      "slug": "pointed-leather-heels",
+      "priceMinor": 385000,
+      "currency": "BDT",
+      "category": "Shoes",
+      "stock": 9,
+      "rating": 4.6,
+      "imageUrl": "/ai/fashion/product-f7.jpg",
+      "imageAlt": "Pointed Leather Heels"
+    },
+    {
+      "id": "f8",
+      "name": "Round Acetate Sunglasses",
+      "slug": "round-acetate-sunglasses",
+      "priceMinor": 145000,
+      "currency": "BDT",
+      "category": "Accessories",
+      "stock": 25,
+      "rating": 4.4,
+      "imageUrl": "/ai/fashion/product-f8.jpg",
+      "imageAlt": "Round Acetate Sunglasses"
+    }
+  ]
+}

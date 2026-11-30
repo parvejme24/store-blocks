@@ -1,0 +1,129 @@
+{
+  "locale": "en",
+  "announcement": "Nuts, dates & dried fruit · Packed for freshness",
+  "hero": {
+    "title": "Good things come in handfuls",
+    "subtitle": "Almonds, cashews, dates and dried fruit for easy snacking, sharing and gifting.",
+    "eyebrow": "Your everyday pantry",
+    "cta": "Shop nuts & dried fruit",
+    "image": "/ai/dry-fruits/hero.jpg"
+  },
+  "sidePromos": [
+    {
+      "title": "Almonds",
+      "subtitle": "Find your everyday favourite",
+      "cta": "Shop nuts & dried fruit",
+      "image": "/ai/dry-fruits/side-1.jpg"
+    },
+    {
+      "title": "Dried fruit",
+      "subtitle": "Thoughtful treats to share",
+      "cta": "Explore the collection",
+      "image": "/ai/dry-fruits/side-2.jpg"
+    }
+  ],
+  "categories": [
+    {
+      "title": "Almonds",
+      "image": "/ai/dry-fruits/category-1.jpg"
+    },
+    {
+      "title": "Cashews",
+      "image": "/ai/dry-fruits/category-2.jpg"
+    },
+    {
+      "title": "Pistachios",
+      "image": "/ai/dry-fruits/category-3.jpg"
+    },
+    {
+      "title": "Dates",
+      "image": "/ai/dry-fruits/category-4.jpg"
+    },
+    {
+      "title": "Dried fruit",
+      "image": "/ai/dry-fruits/category-5.jpg"
+    },
+    {
+      "title": "Gift boxes",
+      "image": "/ai/dry-fruits/category-6.jpg"
+    }
+  ],
+  "promos": [
+    {
+      "title": "Build your own snack ritual",
+      "subtitle": "Everyday favourites for your table",
+      "cta": "Shop nuts & dried fruit",
+      "image": "/ai/dry-fruits/promo-1.jpg"
+    }
+  ],
+  "brands": [],
+  "testimonials": [],
+  "products": [
+    {
+      "id": "dry-fruits-1",
+      "name": "Whole Almonds · 250 g",
+      "slug": "dry-fruits-1",
+      "priceMinor": 54000,
+      "currency": "BDT",
+      "category": "Almonds",
+      "stock": 24,
+      "imageUrl": "/ai/dry-fruits/product-dry-fruits-1.jpg",
+      "imageAlt": "Whole Almonds · 250 g"
+    },
+    {
+      "id": "dry-fruits-2",
+      "name": "Roasted Cashews · 250 g",
+      "slug": "dry-fruits-2",
+      "priceMinor": 62000,
+      "currency": "BDT",
+      "category": "Cashews",
+      "stock": 18,
+      "imageUrl": "/ai/dry-fruits/product-dry-fruits-2.jpg",
+      "imageAlt": "Roasted Cashews · 250 g"
+    },
+    {
+      "id": "dry-fruits-3",
+      "name": "Pistachios · 200 g",
+      "slug": "dry-fruits-3",
+      "priceMinor": 78000,
+      "currency": "BDT",
+      "category": "Pistachios",
+      "stock": 15,
+      "imageUrl": "/ai/dry-fruits/product-dry-fruits-3.jpg",
+      "imageAlt": "Pistachios · 200 g"
+    },
+    {
+      "id": "dry-fruits-4",
+      "name": "Soft Dates · 500 g",
+      "slug": "dry-fruits-4",
+      "priceMinor": 69000,
+      "currency": "BDT",
+      "category": "Dates",
+      "stock": 12,
+      "imageUrl": "/ai/dry-fruits/product-dry-fruits-4.jpg",
+      "imageAlt": "Soft Dates · 500 g"
+    },
+    {
+      "id": "dry-fruits-5",
+      "name": "Dried Fruit Mix · 300 g",
+      "slug": "dry-fruits-5",
+      "priceMinor": 48000,
+      "currency": "BDT",
+      "category": "Dried fruit",
+      "stock": 8,
+      "imageUrl": "/ai/dry-fruits/product-dry-fruits-5.jpg",
+      "imageAlt": "Dried Fruit Mix · 300 g"
+    },
+    {
+      "id": "dry-fruits-6",
+      "name": "Orchard Gift Box · 750 g",
+      "slug": "dry-fruits-6",
+      "priceMinor": 185000,
+      "currency": "BDT",
+      "category": "Gift boxes",
+      "stock": 20,
+      "imageUrl": "/ai/dry-fruits/product-dry-fruits-6.jpg",
+      "imageAlt": "Orchard Gift Box · 750 g"
+    }
+  ]
+}

@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import Link from "next/link";
+import { ThemeScope } from "@/components/theme/ThemeScope";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { usePathname } from "next/navigation";
 import {
   ArrowLeft,
@@ -206,7 +208,7 @@ export function DocsShell({ children }: { children: React.ReactNode }) {
   const closeMobile = () => setMobileOpen(false);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <ThemeScope>
       <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
         <div className="mx-auto flex h-16 max-w-screen-2xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
@@ -244,13 +246,16 @@ export function DocsShell({ children }: { children: React.ReactNode }) {
             ))}
           </nav>
 
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-secondary"
-          >
-            <span>Storefront</span>
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-secondary"
+            >
+              <span>Storefront</span>
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -343,6 +348,6 @@ export function DocsShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </footer>
-    </div>
+    </ThemeScope>
   );
 }

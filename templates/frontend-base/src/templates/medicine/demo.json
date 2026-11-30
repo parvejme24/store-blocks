@@ -1,0 +1,189 @@
+{
+  "announcement": "Licensed pharmacy · Genuine medicines · Delivery within 24 hours",
+  "hero": {
+    "title": "Your trusted pharmacy, delivered",
+    "subtitle": "Genuine medicines, health devices and wellness essentials, checked by licensed pharmacists.",
+    "eyebrow": "Upload a prescription",
+    "cta": "Order medicines",
+    "image": "/ai/medicine/hero.jpg"
+  },
+  "sidePromos": [
+    {
+      "title": "Vitamins & supplements",
+      "subtitle": "Buy 2, get 10% off",
+      "eyebrow": "Wellness",
+      "image": "/ai/medicine/side-1.jpg"
+    },
+    {
+      "title": "Health devices",
+      "subtitle": "Thermometers, BP monitors",
+      "eyebrow": "Devices",
+      "image": "/ai/medicine/side-2.jpg"
+    }
+  ],
+  "categories": [
+    {
+      "title": "Pain relief",
+      "image": "/ai/medicine/category-1.jpg"
+    },
+    {
+      "title": "Vitamins",
+      "image": "/ai/medicine/category-2.jpg"
+    },
+    {
+      "title": "Health devices",
+      "image": "/ai/medicine/category-3.jpg"
+    },
+    {
+      "title": "Baby care",
+      "image": "/ai/medicine/category-4.jpg"
+    },
+    {
+      "title": "First aid",
+      "image": "/ai/medicine/category-5.jpg"
+    },
+    {
+      "title": "Fever & cold",
+      "image": "/ai/medicine/category-6.jpg"
+    }
+  ],
+  "promos": [
+    {
+      "title": "Refill your monthly medicines",
+      "subtitle": "Set a reminder and never run out",
+      "eyebrow": "Auto refill",
+      "cta": "Set up refills",
+      "image": "/ai/medicine/promo-1.jpg"
+    },
+    {
+      "title": "Talk to a pharmacist",
+      "subtitle": "Free advice on dosage and interactions",
+      "eyebrow": "Free consultation",
+      "cta": "Ask now",
+      "image": "/ai/medicine/promo-2.jpg"
+    }
+  ],
+  "brands": [
+    "CareWell",
+    "Pure Health",
+    "FirstAid Plus",
+    "MediCore",
+    "VitaDaily",
+    "Gentle Baby"
+  ],
+  "testimonials": [
+    {
+      "quote": "They checked my prescription and called to explain the dosage. Very reassuring.",
+      "name": "Kamal U.",
+      "location": "Dhaka"
+    },
+    {
+      "quote": "Medicines arrived sealed and well within expiry. Delivery the same evening.",
+      "name": "Ruma B.",
+      "location": "Cumilla"
+    },
+    {
+      "quote": "Monthly refills are automatic now. One less thing to worry about for my parents.",
+      "name": "Saif N.",
+      "location": "Bogura"
+    }
+  ],
+  "products": [
+    {
+      "id": "m1",
+      "name": "Pain Relief Tablets (20 pcs)",
+      "slug": "pain-relief-tablets-20",
+      "priceMinor": 6500,
+      "currency": "BDT",
+      "category": "Pain relief",
+      "stock": 60,
+      "rating": 4.6,
+      "imageUrl": "/ai/medicine/product-m1.jpg",
+      "imageAlt": "Pain Relief Tablets (20 pcs)"
+    },
+    {
+      "id": "m2",
+      "name": "Daily Multivitamin (30 tabs)",
+      "slug": "daily-multivitamin-30",
+      "priceMinor": 42000,
+      "currency": "BDT",
+      "category": "Vitamins",
+      "stock": 24,
+      "rating": 4.7,
+      "imageUrl": "/ai/medicine/product-m2.jpg",
+      "imageAlt": "Daily Multivitamin (30 tabs)"
+    },
+    {
+      "id": "m3",
+      "name": "Digital Thermometer",
+      "slug": "digital-thermometer",
+      "priceMinor": 35000,
+      "currency": "BDT",
+      "category": "Health devices",
+      "stock": 9,
+      "rating": 4.8,
+      "imageUrl": "/ai/medicine/product-m3.jpg",
+      "imageAlt": "Digital Thermometer"
+    },
+    {
+      "id": "m4",
+      "name": "Baby Gentle Wipes (80 pcs)",
+      "slug": "baby-gentle-wipes-80",
+      "priceMinor": 18000,
+      "currency": "BDT",
+      "category": "Baby care",
+      "stock": 0,
+      "rating": 4.5,
+      "imageUrl": "/ai/medicine/product-m4.jpg",
+      "imageAlt": "Baby Gentle Wipes (80 pcs)"
+    },
+    {
+      "id": "m5",
+      "name": "First Aid Kit, Home",
+      "slug": "first-aid-kit-home",
+      "priceMinor": 95000,
+      "currency": "BDT",
+      "category": "First aid",
+      "stock": 14,
+      "rating": 4.4,
+      "imageUrl": "/ai/medicine/product-m5.jpg",
+      "imageAlt": "First Aid Kit, Home"
+    },
+    {
+      "id": "m6",
+      "name": "Cough Syrup (100 ml)",
+      "slug": "cough-syrup-100ml",
+      "priceMinor": 12500,
+      "currency": "BDT",
+      "category": "Fever & cold",
+      "stock": 3,
+      "rating": 4.3,
+      "imageUrl": "/ai/medicine/product-m6.jpg",
+      "imageAlt": "Cough Syrup (100 ml)"
+    },
+    {
+      "id": "m7",
+      "name": "Omega-3 Fish Oil (60 caps)",
+      "slug": "omega-3-fish-oil-60",
+      "priceMinor": 68000,
+      "currency": "BDT",
+      "category": "Vitamins",
+      "stock": 20,
+      "rating": 4.7,
+      "imageUrl": "/ai/medicine/product-m7.jpg",
+      "imageAlt": "Omega-3 Fish Oil (60 caps)"
+    },
+    {
+      "id": "m8",
+      "name": "Hand Sanitizer (500 ml)",
+      "slug": "hand-sanitizer-500ml",
+      "priceMinor": 24000,
+      "currency": "BDT",
+      "category": "First aid",
+      "stock": 50,
+      "rating": 4.5,
+      "imageUrl": "/ai/medicine/product-m8.jpg",
+      "imageAlt": "Hand Sanitizer (500 ml)"
+    }
+  ]
+}

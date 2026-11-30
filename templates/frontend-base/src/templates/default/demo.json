@@ -1,0 +1,195 @@
+{
+  "announcement": "Free delivery on orders over ৳2,000 · 7-day easy returns",
+  "hero": {
+    "title": "Everything you need, delivered fast",
+    "subtitle": "Fashion, gadgets, home and daily essentials from trusted brands, at fair prices.",
+    "eyebrow": "Season sale · up to 50% off",
+    "cta": "Shop the sale",
+    "image": "/ai/default/hero.jpg"
+  },
+  "sidePromos": [
+    {
+      "title": "New gadgets",
+      "subtitle": "Up to 30% off audio",
+      "eyebrow": "Tech week",
+      "image": "/ai/default/side-1.jpg"
+    },
+    {
+      "title": "Home makeover",
+      "subtitle": "Furniture from ৳4,999",
+      "eyebrow": "Living",
+      "image": "/ai/default/side-2.jpg"
+    }
+  ],
+  "categories": [
+    {
+      "title": "Fashion",
+      "subtitle": "1,200+ items",
+      "image": "/ai/default/category-1.jpg"
+    },
+    {
+      "title": "Electronics",
+      "subtitle": "Phones, audio, laptops",
+      "image": "/ai/default/category-2.jpg"
+    },
+    {
+      "title": "Home & living",
+      "subtitle": "Furniture and decor",
+      "image": "/ai/default/category-3.jpg"
+    },
+    {
+      "title": "Bags",
+      "subtitle": "Backpacks and totes",
+      "image": "/ai/default/category-4.jpg"
+    },
+    {
+      "title": "Footwear",
+      "subtitle": "Sneakers and more",
+      "image": "/ai/default/category-5.jpg"
+    },
+    {
+      "title": "Grocery",
+      "subtitle": "Daily essentials",
+      "image": "/ai/default/category-6.jpg"
+    }
+  ],
+  "promos": [
+    {
+      "title": "Smart watches for every wrist",
+      "subtitle": "Fitness, calls and notifications",
+      "eyebrow": "From ৳3,499",
+      "cta": "Explore watches",
+      "image": "/ai/default/promo-1.jpg"
+    },
+    {
+      "title": "Fresh picks, delivered today",
+      "subtitle": "Fruit, vegetables and pantry staples",
+      "eyebrow": "Grocery",
+      "cta": "Order now",
+      "image": "/ai/default/promo-2.jpg"
+    }
+  ],
+  "brands": [
+    "Northwind",
+    "Atelier",
+    "Lumen",
+    "Kitebrook",
+    "Harbor & Co.",
+    "Pantry Co."
+  ],
+  "testimonials": [
+    {
+      "quote": "Ordered on Monday, arrived Tuesday morning. Packaging was neat and the product was exactly as shown.",
+      "name": "Nusrat J.",
+      "location": "Dhaka"
+    },
+    {
+      "quote": "Cash on delivery made my first order easy. Returns were simple when I needed a different size.",
+      "name": "Rafi A.",
+      "location": "Chattogram"
+    },
+    {
+      "quote": "Fair prices and real support. They called to confirm my address before shipping.",
+      "name": "Tania S.",
+      "location": "Sylhet"
+    }
+  ],
+  "products": [
+    {
+      "id": "d1",
+      "name": "Classic Oxford Cotton Shirt",
+      "slug": "classic-oxford-cotton-shirt",
+      "priceMinor": 245000,
+      "currency": "BDT",
+      "category": "Fashion",
+      "stock": 18,
+      "rating": 4.6,
+      "imageUrl": "/ai/default/product-d1.jpg",
+      "imageAlt": "Classic Oxford Cotton Shirt"
+    },
+    {
+      "id": "d2",
+      "name": "Tailored Italian Wool Blazer",
+      "slug": "tailored-italian-wool-blazer",
+      "priceMinor": 890000,
+      "currency": "BDT",
+      "category": "Fashion",
+      "stock": 5,
+      "rating": 4.8,
+      "imageUrl": "/ai/default/product-d2.jpg",
+      "imageAlt": "Tailored Italian Wool Blazer"
+    },
+    {
+      "id": "d3",
+      "name": "Minimalist Leather Backpack",
+      "slug": "minimalist-leather-backpack",
+      "priceMinor": 520000,
+      "currency": "BDT",
+      "category": "Bags",
+      "stock": 12,
+      "rating": 4.4,
+      "imageUrl": "/ai/default/product-d3.jpg",
+      "imageAlt": "Minimalist Leather Backpack"
+    },
+    {
+      "id": "d4",
+      "name": "High-Performance Mechanical Keyboard",
+      "slug": "high-performance-mechanical-keyboard",
+      "priceMinor": 680000,
+      "currency": "BDT",
+      "category": "Electronics",
+      "stock": 8,
+      "rating": 4.7,
+      "imageUrl": "/ai/default/product-d4.jpg",
+      "imageAlt": "High-Performance Mechanical Keyboard"
+    },
+    {
+      "id": "d5",
+      "name": "Organic Single-Origin Coffee Beans (500g)",
+      "slug": "organic-single-origin-coffee-beans",
+      "priceMinor": 125000,
+      "currency": "BDT",
+      "category": "Grocery",
+      "stock": 45,
+      "rating": 4.9,
+      "imageUrl": "/ai/default/product-d5.jpg",
+      "imageAlt": "Organic Single-Origin Coffee Beans (500g)"
+    },
+    {
+      "id": "d6",
+      "name": "Ergonomic Lumbar Desk Chair",
+      "slug": "ergonomic-lumbar-desk-chair",
+      "priceMinor": 1450000,
+      "currency": "BDT",
+      "category": "Home & living",
+      "stock": 0,
+      "rating": 4.3,
+      "imageUrl": "/ai/default/product-d6.jpg",
+      "imageAlt": "Ergonomic Lumbar Desk Chair"
+    },
+    {
+      "id": "d7",
+      "name": "Wireless Over-Ear Headphones",
+      "slug": "wireless-over-ear-headphones",
+      "priceMinor": 1250000,
+      "currency": "BDT",
+      "category": "Electronics",
+      "stock": 14,
+      "rating": 4.7,
+      "imageUrl": "/ai/default/product-d7.jpg",
+      "imageAlt": "Wireless Over-Ear Headphones"
+    },
+    {
+      "id": "d8",
+      "name": "Everyday Running Sneakers",
+      "slug": "everyday-running-sneakers",
+      "priceMinor": 420000,
+      "currency": "BDT",
+      "category": "Footwear",
+      "stock": 22,
+      "rating": 4.5,
+      "imageUrl": "/ai/default/product-d8.jpg",
+      "imageAlt": "Everyday Running Sneakers"
+    }
+  ]
+}

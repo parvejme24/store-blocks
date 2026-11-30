@@ -2,7 +2,8 @@ import type { Config } from "tailwindcss";
 import tailwindcssAnimate from "tailwindcss-animate";
 
 const config: Config = {
-  darkMode: ["class"],
+  // `dark:` variants apply only inside a <ThemeScope> set to dark (landing page and docs).
+  darkMode: ["selector", "[data-theme-scope][data-theme=\"dark\"]"],
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",

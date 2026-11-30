@@ -1,5 +1,6 @@
 import {
   Bell,
+  FileText,
   FolderTree,
   LayoutDashboard,
   Package,
@@ -30,7 +31,8 @@ export type FeatureId =
   | "reviews"
   | "shipping"
   | "notifications"
-  | "settings";
+  | "settings"
+  | "landing-content";
 
 export type Column = {
   key: string;
@@ -233,6 +235,16 @@ export const ADMIN_FEATURES: AdminFeature[] = [
     emptyBody: "Add your SMTP settings to .env, then send a test email from this page."
   },
   {
+    id: "landing-content",
+    label: "Landing content",
+    href: "/admin/landing-content",
+    icon: FileText,
+    description: "Edit your landing page, product selection, FAQs, video reviews and customer stories. Save drafts, preview and publish.",
+    columns: [],
+    emptyTitle: "Manage your landing page",
+    emptyBody: "Use the visual editor to update your content."
+  },
+  {
     id: "settings",
     label: "Settings",
     href: "/admin/settings",
@@ -252,7 +264,7 @@ export const ADMIN_ROLES: { id: RoleId; label: string; description: string; feat
     id: "owner",
     label: "Owner",
     description: "Full access, including settings.",
-    features: ["overview", "revenue", "products", "inventory", "categories", "brands", "orders", "couriers", "customers", "coupons", "reviews", "shipping", "notifications", "settings"]
+    features: ["overview", "revenue", "products", "inventory", "categories", "brands", "orders", "couriers", "customers", "coupons", "reviews", "shipping", "notifications", "settings", "landing-content"]
   },
   {
     id: "manager",
@@ -282,5 +294,5 @@ export const FEATURE_GROUPS: { label: string; ids: FeatureId[] }[] = [
   { label: "Catalogue", ids: ["products", "inventory", "categories", "brands", "reviews"] },
   { label: "Sales", ids: ["orders", "couriers", "coupons"] },
   { label: "People", ids: ["customers"] },
-  { label: "Store", ids: ["shipping", "notifications", "settings"] }
+  { label: "Store", ids: ["shipping", "notifications", "settings", "landing-content"] }
 ];

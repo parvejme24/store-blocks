@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Heart, LogIn, Package, UserRound } from "lucide-react";
@@ -75,6 +76,7 @@ function SignInPrompt({ message }: { message: string }) {
       <LogIn className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
       <p className="mt-4 font-semibold">Sign in to see your account</p>
       <p className="mt-2 max-w-sm text-sm text-muted-foreground">{message}</p>
+      <Link href="/login" className="btn-brand mt-6">Sign in</Link>
     </div>
   );
 }
@@ -148,10 +150,10 @@ export function CustomerDashboard() {
             </div>
           )}
           {tab === "orders" && (
-            <ResourceList endpoint="/api/orders" columns={ORDER_COLUMNS} emptyTitle="No orders yet" emptyBody="Your orders appear here after checkout." />
+            <ResourceList endpoint="/api/orders/mine" columns={ORDER_COLUMNS} emptyTitle="No orders yet" emptyBody="Your orders appear here after checkout." />
           )}
           {tab === "wishlist" && (
-            <ResourceList endpoint="/api/wishlist" columns={WISHLIST_COLUMNS} emptyTitle="Your wishlist is empty" emptyBody="Save products you like and they appear here." />
+            <ResourceList endpoint="/api/wishlist/products" columns={WISHLIST_COLUMNS} emptyTitle="Your wishlist is empty" emptyBody="Save products you like and they appear here." />
           )}
           {tab === "profile" && <ProfilePanel />}
         </motion.section>

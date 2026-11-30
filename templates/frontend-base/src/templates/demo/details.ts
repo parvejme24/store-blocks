@@ -1,3 +1,7 @@
+import honeyDemo from "../honey/demo.json";
+import khejurGurDemo from "../khejur-gur/demo.json";
+import dryFruitsDemo from "../dry-fruits/demo.json";
+
 /**
  * Demo product details (brand, description, highlights) for each theme's sample products.
  * Keyed by theme id, then by product id. Kept apart from the theme files so every
@@ -76,5 +80,22 @@ export const DEMO_DETAILS: Record<string, Record<string, ProductDetail>> = {
 };
 
 export function getProductDetail(themeId: string, productId: string): ProductDetail {
+  if (themeId === "honey-landing") themeId = "honey";
+  if (themeId === "gur-bundle") themeId = "khejur-gur";
+  const specialty = {
+    honey: { demo: honeyDemo, brand: "Amber & Hive" },
+    "khejur-gur": { demo: khejurGurDemo, brand: "খেজুরের ঘ্রাণ" },
+    "dry-fruits": { demo: dryFruitsDemo, brand: "Nut & Orchard" }
+  }[themeId];
+  const product = specialty?.demo.products.find((item) => item.id === productId);
+  if (specialty && product) {
+    return {
+      brand: specialty.brand,
+      description: `${product.name}। ${specialty.demo.hero.subtitle}`,
+      highlights: themeId === "khejur-gur"
+        ? [product.category, "প্যাকের পরিমাণ পণ্যের নামে দেওয়া আছে", "পছন্দের পরিমাণ বেছে অর্ডার করুন"]
+        : [product.category, "Pack size shown in the product name", "Choose your quantity before checkout"]
+    };
+  }
   return DEMO_DETAILS[themeId]?.[productId] ?? FALLBACK;
 }

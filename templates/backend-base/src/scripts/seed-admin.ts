@@ -1,3 +1,4 @@
+const postgresConnectionModule = "../db/postgresql/connection.js";
 import bcrypt from "bcryptjs";
 import { connectDatabase, disconnectDatabase } from "../db/connection.js";
 import { logger } from "../utils/logger.js";
@@ -30,7 +31,7 @@ async function main() {
         { timestamps: true }
       );
 
-      const UserModel = mongoose.models.User || mongoose.model("User", UserSchema);
+      const UserModel: mongoose.Model<any> = mongoose.models.User || mongoose.model("User", UserSchema);
       const existingUser = await UserModel.findOne({ email: adminEmail });
 
       if (existingUser) {
@@ -47,7 +48,7 @@ async function main() {
       }
     } else {
       // PostgreSQL database
-      const { pool } = await import("../db/postgresql/connection.js");
+      const { pool } = await import(postgresConnectionModule);
       if (pool) {
         const existing = await pool.query(
           "SELECT id, email, role FROM users WHERE LOWER(email) = LOWER($1)",

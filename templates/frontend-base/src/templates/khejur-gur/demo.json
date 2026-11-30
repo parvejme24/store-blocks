@@ -1,0 +1,129 @@
+{
+  "locale": "bn",
+  "announcement": "পাটালি ও ঝোলা গুড় · যত্নে প্যাক করা · সারা দেশে ডেলিভারি",
+  "hero": {
+    "title": "শীতের মিষ্টি স্মৃতি, খেজুরের গুড়ে",
+    "subtitle": "পাটালি, ঝোলা গুড় আর পিঠার আয়োজন—বাংলার চেনা স্বাদ পৌঁছে যাক আপনার ঘরে।",
+    "eyebrow": "শীতের বিশেষ সংগ্রহ",
+    "cta": "গুড়ের সংগ্রহ দেখুন",
+    "image": "/ai/khejur-gur/hero.jpg"
+  },
+  "sidePromos": [
+    {
+      "title": "পাটালি গুড়",
+      "subtitle": "পছন্দের স্বাদ বেছে নিন",
+      "cta": "গুড়ের সংগ্রহ দেখুন",
+      "image": "/ai/khejur-gur/side-1.jpg"
+    },
+    {
+      "title": "উপহার প্যাক",
+      "subtitle": "প্রিয়জনের জন্য মিষ্টি উপহার",
+      "cta": "এখনই দেখুন",
+      "image": "/ai/khejur-gur/side-2.jpg"
+    }
+  ],
+  "categories": [
+    {
+      "title": "পাটালি গুড়",
+      "image": "/ai/khejur-gur/category-1.jpg"
+    },
+    {
+      "title": "ঝোলা গুড়",
+      "image": "/ai/khejur-gur/category-2.jpg"
+    },
+    {
+      "title": "দানাদার গুড়",
+      "image": "/ai/khejur-gur/category-3.jpg"
+    },
+    {
+      "title": "পিঠার উপকরণ",
+      "image": "/ai/khejur-gur/category-4.jpg"
+    },
+    {
+      "title": "উপহার প্যাক",
+      "image": "/ai/khejur-gur/category-5.jpg"
+    },
+    {
+      "title": "পারিবারিক প্যাক",
+      "image": "/ai/khejur-gur/category-6.jpg"
+    }
+  ],
+  "promos": [
+    {
+      "title": "পিঠা-পায়েসে শীতের আমেজ",
+      "subtitle": "নিজের জন্য, পরিবারের জন্য",
+      "cta": "গুড়ের সংগ্রহ দেখুন",
+      "image": "/ai/khejur-gur/promo-1.jpg"
+    }
+  ],
+  "brands": [],
+  "testimonials": [],
+  "products": [
+    {
+      "id": "khejur-gur-1",
+      "name": "খেজুরের পাটালি গুড় · ১ কেজি",
+      "slug": "khejur-gur-1",
+      "priceMinor": 65000,
+      "currency": "BDT",
+      "category": "পাটালি গুড়",
+      "stock": 24,
+      "imageUrl": "/ai/khejur-gur/product-khejur-gur-1.jpg",
+      "imageAlt": "খেজুরের পাটালি গুড় · ১ কেজি"
+    },
+    {
+      "id": "khejur-gur-2",
+      "name": "খেজুরের ঝোলা গুড় · ১ কেজি",
+      "slug": "khejur-gur-2",
+      "priceMinor": 60000,
+      "currency": "BDT",
+      "category": "ঝোলা গুড়",
+      "stock": 18,
+      "imageUrl": "/ai/khejur-gur/product-khejur-gur-2.jpg",
+      "imageAlt": "খেজুরের ঝোলা গুড় · ১ কেজি"
+    },
+    {
+      "id": "khejur-gur-3",
+      "name": "দানাদার খেজুরের গুড় · ৫০০ গ্রাম",
+      "slug": "khejur-gur-3",
+      "priceMinor": 35000,
+      "currency": "BDT",
+      "category": "দানাদার গুড়",
+      "stock": 15,
+      "imageUrl": "/ai/khejur-gur/product-khejur-gur-3.jpg",
+      "imageAlt": "দানাদার খেজুরের গুড় · ৫০০ গ্রাম"
+    },
+    {
+      "id": "khejur-gur-4",
+      "name": "পিঠার আয়োজন প্যাক",
+      "slug": "khejur-gur-4",
+      "priceMinor": 85000,
+      "currency": "BDT",
+      "category": "পিঠার উপকরণ",
+      "stock": 12,
+      "imageUrl": "/ai/khejur-gur/product-khejur-gur-4.jpg",
+      "imageAlt": "পিঠার আয়োজন প্যাক"
+    },
+    {
+      "id": "khejur-gur-5",
+      "name": "শীতের মিষ্টি উপহার বাক্স",
+      "slug": "khejur-gur-5",
+      "priceMinor": 125000,
+      "currency": "BDT",
+      "category": "উপহার প্যাক",
+      "stock": 8,
+      "imageUrl": "/ai/khejur-gur/product-khejur-gur-5.jpg",
+      "imageAlt": "শীতের মিষ্টি উপহার বাক্স"
+    },
+    {
+      "id": "khejur-gur-6",
+      "name": "পারিবারিক গুড়ের প্যাক · ২ কেজি",
+      "slug": "khejur-gur-6",
+      "priceMinor": 115000,
+      "currency": "BDT",
+      "category": "পারিবারিক প্যাক",
+      "stock": 20,
+      "imageUrl": "/ai/khejur-gur/product-khejur-gur-6.jpg",
+      "imageAlt": "পারিবারিক গুড়ের প্যাক · ২ কেজি"
+    }
+  ]
+}

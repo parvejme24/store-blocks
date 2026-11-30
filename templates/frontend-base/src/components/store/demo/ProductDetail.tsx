@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Minus, Plus, ShieldCheck, ShoppingBag, Star, Truck } from "lucide-react";
 import { formatPrice } from "@/lib/format";
+import { SafeImage } from "../SafeImage";
 import type { TemplateProduct } from "@/templates/types";
 import type { ProductDetail as Details } from "@/templates/demo/details";
 import { ProductCard } from "../ProductCard";
-import { useDemoCart, useStoreBasePath } from "../StoreProviders";
+import { useDemoCart, useOptionalWishlist, useStoreBasePath } from "../StoreProviders";
+import { WishlistButton } from "../ProductActions";
 
 function stockStatus(stock: number | undefined) {
   if (stock === undefined) return { label: "Availability on request", tone: "text-muted-foreground" };
@@ -30,6 +32,8 @@ export function ProductDetail({
   const router = useRouter();
   const basePath = useStoreBasePath();
   const cart = useDemoCart();
+  const wishlist = useOptionalWishlist();
+  const saved = Boolean(wishlist?.ready && wishlist.has(product.id));
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 
@@ -37,13 +41,15 @@ export function ProductDetail({
   const maxQuantity = product.stock !== undefined && product.stock > 0 ? product.stock : 99;
   const stock = stockStatus(product.stock);
 
-  function addToCart() {
-    cart.addItem(product, quantity);
+  async function addToCart() {
+    const success = await cart.addItem(product, quantity);
+    if (success === false) return;
     setAdded(true);
   }
 
-  function buyNow() {
-    cart.addItem(product, quantity);
+  async function buyNow() {
+    const success = await cart.addItem(product, quantity);
+    if (success === false) return;
     router.push(`${basePath}/cart`);
   }
 
@@ -69,8 +75,7 @@ export function ProductDetail({
         {/* Image */}
         <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-muted via-card to-accent">
           {product.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={product.imageUrl} alt={product.imageAlt ?? product.name} className="h-full w-full object-cover" />
+            <SafeImage src={product.imageUrl} alt={product.imageAlt ?? product.name} eager className="h-full w-full" />
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
               <ShoppingBag className="h-16 w-16 text-primary/40" aria-hidden="true" />
@@ -124,7 +129,7 @@ export function ProductDetail({
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-[1fr_auto] gap-3 sm:grid-cols-[1fr_1fr_auto]">
               <button
                 type="button"
                 onClick={addToCart}
@@ -142,7 +147,20 @@ export function ProductDetail({
               >
                 Buy now
               </button>
+              {wishlist && (
+                <WishlistButton
+                  saved={saved}
+                  onToggle={() => wishlist.toggle(product)}
+                  productName={product.name}
+                  className="row-start-1 h-11 w-11 self-center sm:row-auto"
+                />
+              )}
             </div>
+            {saved && (
+              <p className="text-sm text-muted-foreground">
+                Saved to your <Link href={`${basePath}/wishlist`} className="font-medium text-foreground underline underline-offset-4">wishlist</Link>.
+              </p>
+            )}
             {added && (
               <p role="status" className="text-sm text-emerald-500">
                 {quantity} added. <Link href={`${basePath}/cart`} className="font-medium underline underline-offset-4">View cart</Link>

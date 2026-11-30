@@ -1,0 +1,133 @@
+{
+  "locale": "en",
+  "layout": "spotlight",
+  "eyebrow": "Carryall Co. · Featured product",
+  "title": "One bag for work, travel and weekends.",
+  "intro": "A minimalist leather backpack with room for a laptop and daily essentials. Choose your quantity and check out in a minute.",
+  "image": "/ai/landing/general-landing-hero.jpg",
+  "imageAlt": "Minimalist Leather Backpack",
+  "cta": "Choose your backpack",
+  "storyEyebrow": "Designed for daily carry",
+  "storyTitle": "From your desk to the weekend trip.",
+  "story": "Carry your laptop, charger and water bottle in one clean, simple bag. This page focuses on a single backpack so choosing is simple.",
+  "storyImage": "/ai/default/hero.jpg",
+  "storyImageAlt": "Everything you need, delivered fast",
+  "features": [
+    {
+      "title": "One clear choice",
+      "body": "A minimalist leather backpack, with the price shown before you order."
+    },
+    {
+      "title": "Made for daily carry",
+      "body": "Room for a laptop, a notebook and everyday essentials."
+    },
+    {
+      "title": "Order what you need",
+      "body": "Choose one backpack or increase the quantity for gifts."
+    }
+  ],
+  "faqTitle": "A few things you might ask",
+  "faqs": [
+    {
+      "question": "What is included?",
+      "answer": "Each unit is one Minimalist Leather Backpack. Increase the quantity to order more."
+    },
+    {
+      "question": "Is delivery included in this price?",
+      "answer": "The displayed price is for the product. Delivery charges and the final total are shown at checkout."
+    },
+    {
+      "question": "How do I place my order?",
+      "answer": "Choose your quantity and select Continue to checkout, then enter your delivery details and select a payment method."
+    },
+    {
+      "question": "Will clicking Continue to checkout charge me?",
+      "answer": "No. You will first enter your delivery details, review the total and select an available payment method. This page does not take a payment."
+    },
+    {
+      "question": "Can I review my cart before ordering?",
+      "answer": "Yes. Select Add to cart and then View cart, or use the bag icon in the header. You can check quantities and remove items before continuing."
+    },
+    {
+      "question": "Do I need an account to track my order?",
+      "answer": "No. Use Track order in the footer and enter your order ID or order number to view the latest status."
+    },
+    {
+      "question": "How can I ask a question before ordering?",
+      "answer": "Use the phone number or email address in the footer to contact the store about products, delivery or an existing order."
+    }
+  ],
+  "offer": {
+    "title": "Minimalist Leather Backpack",
+    "description": "Choose your quantity and add your backpack to the cart before checkout.",
+    "total": "Product total",
+    "quantity": "Quantity",
+    "buy": "Continue to checkout",
+    "add": "Add to cart",
+    "remove": "Remove from cart",
+    "inCart": "In your cart",
+    "unitPrice": "per backpack",
+    "removed": "Removed from your cart.",
+    "emptyCart": "Add your backpack to the cart to continue to checkout.",
+    "added": "Added to your cart.",
+    "viewCart": "View cart",
+    "delivery": "Delivery is calculated at checkout. No payment is taken on this page.",
+    "unavailable": "Currently out of stock",
+    "error": "We couldn’t add every item. Please check your cart and try again.",
+    "busy": "Adding your selection…"
+  },
+  "reviews": {
+    "eyebrow": "Reviews & stories",
+    "title": "A place for your customers’ stories.",
+    "intro": "Sample review layouts. Replace these examples with genuine customer feedback and video clips.",
+    "textTitle": "Written reviews",
+    "videoTitle": "Video reviews",
+    "sampleLabel": "Sample review",
+    "videoPlaceholder": "Customer video coming soon",
+    "playLabel": "Watch review",
+    "videoError": "Video is unavailable",
+    "previousLabel": "Previous reviews",
+    "nextLabel": "Next reviews",
+    "text": [
+      {
+        "id": "general-text-1",
+        "author": "Sample customer 01",
+        "quote": "Ordering took a minute and the backpack arrived as described.",
+        "rating": 5,
+        "sample": true
+      },
+      {
+        "id": "general-text-2",
+        "author": "Sample customer 02",
+        "quote": "Clear price, simple checkout and no surprises at delivery.",
+        "rating": 4,
+        "sample": true
+      },
+      {
+        "id": "general-text-3",
+        "author": "Sample customer 03",
+        "quote": "The quantity selector made it easy to order a couple for the family.",
+        "rating": 5,
+        "sample": true
+      }
+    ],
+    "videos": [
+      {
+        "id": "general-video-1",
+        "author": "Customer story 01",
+        "title": "First look at the backpack",
+        "poster": "/ai/landing/general-landing-hero.jpg",
+        "url": "",
+        "sample": true
+      },
+      {
+        "id": "general-video-2",
+        "author": "Customer story 02",
+        "title": "Unboxing and first impressions",
+        "poster": "/ai/default/promo-1.jpg",
+        "url": "",
+        "sample": true
+      }
+    ]
+  }
+}

@@ -203,8 +203,8 @@ export function EmptyRow({ colSpan, children }: { colSpan: number; children: Rea
 export type Tone = "good" | "warn" | "bad" | "neutral" | "info";
 
 const TONES: Record<Tone, { pill: string; dot: string }> = {
-  good: { pill: "bg-emerald-500/12 text-emerald-600 ring-emerald-500/25 dark:text-emerald-400", dot: "bg-emerald-500" },
-  warn: { pill: "bg-amber-500/12 text-amber-600 ring-amber-500/25 dark:text-amber-400", dot: "bg-amber-500" },
+  good: { pill: "bg-emerald-500/12 text-emerald-600 ring-emerald-500/25", dot: "bg-emerald-500" },
+  warn: { pill: "bg-amber-500/12 text-amber-600 ring-amber-500/25", dot: "bg-amber-500" },
   bad: { pill: "bg-destructive/12 text-destructive ring-destructive/25", dot: "bg-destructive" },
   info: { pill: "bg-primary/12 text-primary ring-primary/25", dot: "bg-primary" },
   neutral: { pill: "bg-muted text-muted-foreground ring-border", dot: "bg-muted-foreground" }
@@ -500,7 +500,7 @@ export function ConfirmDialog({
             >
               <h2 id="confirm-title" className="text-lg font-semibold">{title}</h2>
               <p id="confirm-body" className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
-              {blockedReason && <p className="mt-3 rounded-lg bg-amber-500/10 p-3 text-sm text-amber-600 dark:text-amber-400">{blockedReason}</p>}
+              {blockedReason && <p className="mt-3 rounded-lg bg-amber-500/10 p-3 text-sm text-amber-600">{blockedReason}</p>}
               <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3 [&>button]:w-full sm:[&>button]:w-auto">
                 <button type="button" onClick={onCancel} className={BUTTON.secondary}>Cancel</button>
                 <button type="button" onClick={onConfirm} disabled={!!blockedReason} className={BUTTON.danger}>

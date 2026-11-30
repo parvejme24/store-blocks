@@ -33,8 +33,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#7c3aed",
-  colorScheme: "dark",
+  themeColor: "#f9f8f5",
+  colorScheme: "light",
   width: "device-width",
   initialScale: 1
 };
@@ -45,12 +45,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en">
       <body className="relative min-h-screen bg-background font-sans antialiased">
-        {/* Ambient violet glow across the top of every page. Purely decorative. */}
+        {/* Soft violet tint across the top of every page. Purely decorative. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[32rem] bg-[radial-gradient(60%_50%_at_50%_0%,hsl(265_90%_50%/0.18),transparent)]"
+          className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[32rem] bg-[radial-gradient(60%_50%_at_50%_0%,hsl(252_50%_56%/0.05),transparent)]"
         />
         <MotionProvider>
           <StoreProvider>

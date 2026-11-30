@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Plug, Settings } from "lucide-react";
 import { StoreFrame } from "@/components/store/StoreFrame";
+import { getPublishedLanding, getLandingProducts } from "@/lib/landing-server";
 import { getCatalog } from "@/lib/catalog";
 import { ACTIVE_TEMPLATE_ID } from "@/config/storefront";
 import { getTemplate } from "@/templates/registry";
@@ -36,14 +37,16 @@ function SetupNotice({ storeName }: { storeName: string }) {
 /** Shop home for the configured store type. Used by /shop and, in store mode, by /. */
 export async function StoreHome({ storeName = "Your store" }: { storeName?: string }) {
   const template = getTemplate(ACTIVE_TEMPLATE_ID);
-  const products = await getCatalog();
+  const [products, landingContent] = await Promise.all([getCatalog(), template.kind === "landing" ? getPublishedLanding(template.id) : Promise.resolve(undefined)]);
+
+  const displayProducts = landingContent?.productIds.length ? await getLandingProducts(landingContent.productIds) : products;
 
   return (
-    <StoreFrame template={template}>
-      {products.length === 0 ? (
+    <StoreFrame template={template} landingContent={landingContent}>
+      {displayProducts.length === 0 && template.kind !== "landing" ? (
         <SetupNotice storeName={storeName} />
       ) : (
-        <template.Home products={products} shopHref="/products" />
+        <template.Home products={displayProducts} shopHref="/products" />
       )}
     </StoreFrame>
   );

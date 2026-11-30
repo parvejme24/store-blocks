@@ -999,11 +999,11 @@ function CouponDrawer({ existing, data, onSave, onCancel }: { existing?: DemoCou
             <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Example cart: 2 each of three products</p>
             {previewResult ? (
               previewResult.valid ? (
-                <p className="mt-1 text-emerald-600 dark:text-emerald-400">
+                <p className="mt-1 text-emerald-600">
                   Applies: {previewResult.summary}. Discount <span className="font-semibold tabular-nums">{formatPrice(previewResult.discountMinor, data.settings.currency)}</span>
                 </p>
               ) : (
-                <p className="mt-1 text-amber-600 dark:text-amber-400">{previewResult.reason}</p>
+                <p className="mt-1 text-amber-600">{previewResult.reason}</p>
               )
             ) : (
               <p className="mt-1 text-muted-foreground">Fill in the offer to see how it applies to a cart.</p>
