@@ -1,0 +1,133 @@
+{
+  "locale": "en",
+  "layout": "immersive",
+  "eyebrow": "Thread & Tide · The linen edit",
+  "title": "The shirt you reach for first.",
+  "intro": "One relaxed linen shirt, cut for warm days and easy layering. Pick your quantity and check out in a minute.",
+  "image": "/ai/landing/fashion-landing-hero.jpg",
+  "imageAlt": "Relaxed Linen Shirt",
+  "cta": "Choose your shirt",
+  "storyEyebrow": "Made for everyday wear",
+  "storyTitle": "Breathable linen, relaxed shape.",
+  "story": "A single, versatile piece you can wear open over a tee or buttoned up for the office. This page focuses on one shirt so choosing is simple.",
+  "storyImage": "/ai/fashion/hero.jpg",
+  "storyImageAlt": "Dressed for the season ahead",
+  "features": [
+    {
+      "title": "One clear choice",
+      "body": "A relaxed-fit linen shirt, with the price shown before you order."
+    },
+    {
+      "title": "Easy to style",
+      "body": "Wear it with chinos, denim or tailored trousers."
+    },
+    {
+      "title": "Order what you need",
+      "body": "Choose one shirt or increase the quantity for gifts."
+    }
+  ],
+  "faqTitle": "A few things you might ask",
+  "faqs": [
+    {
+      "question": "What is included?",
+      "answer": "Each unit is one Relaxed Linen Shirt. Increase the quantity to order more."
+    },
+    {
+      "question": "Is delivery included in this price?",
+      "answer": "The displayed price is for the product. Delivery charges and the final total are shown at checkout."
+    },
+    {
+      "question": "How do I place my order?",
+      "answer": "Choose your quantity and select Continue to checkout, then enter your delivery details and select a payment method."
+    },
+    {
+      "question": "Will clicking Continue to checkout charge me?",
+      "answer": "No. You will first enter your delivery details, review the total and select an available payment method. This page does not take a payment."
+    },
+    {
+      "question": "Can I review my cart before ordering?",
+      "answer": "Yes. Select Add to cart and then View cart, or use the bag icon in the header. You can check quantities and remove items before continuing."
+    },
+    {
+      "question": "Do I need an account to track my order?",
+      "answer": "No. Use Track order in the footer and enter your order ID or order number to view the latest status."
+    },
+    {
+      "question": "How can I ask a question before ordering?",
+      "answer": "Use the phone number or email address in the footer to contact the store about products, delivery or an existing order."
+    }
+  ],
+  "offer": {
+    "title": "Relaxed Linen Shirt",
+    "description": "Choose your quantity and add your shirt to the cart before checkout.",
+    "total": "Product total",
+    "quantity": "Quantity",
+    "buy": "Continue to checkout",
+    "add": "Add to cart",
+    "remove": "Remove from cart",
+    "inCart": "In your cart",
+    "unitPrice": "per shirt",
+    "removed": "Removed from your cart.",
+    "emptyCart": "Add your shirt to the cart to continue to checkout.",
+    "added": "Added to your cart.",
+    "viewCart": "View cart",
+    "delivery": "Delivery is calculated at checkout. No payment is taken on this page.",
+    "unavailable": "Currently out of stock",
+    "error": "We couldn’t add every item. Please check your cart and try again.",
+    "busy": "Adding your selection…"
+  },
+  "reviews": {
+    "eyebrow": "Reviews & stories",
+    "title": "A place for your customers’ stories.",
+    "intro": "Sample review layouts. Replace these examples with genuine customer feedback and video clips.",
+    "textTitle": "Written reviews",
+    "videoTitle": "Video reviews",
+    "sampleLabel": "Sample review",
+    "videoPlaceholder": "Customer video coming soon",
+    "playLabel": "Watch review",
+    "videoError": "Video is unavailable",
+    "previousLabel": "Previous reviews",
+    "nextLabel": "Next reviews",
+    "text": [
+      {
+        "id": "fashion-text-1",
+        "author": "Sample customer 01",
+        "quote": "Ordering took a minute and the shirt arrived as described.",
+        "rating": 5,
+        "sample": true
+      },
+      {
+        "id": "fashion-text-2",
+        "author": "Sample customer 02",
+        "quote": "Clear price, simple checkout and no surprises at delivery.",
+        "rating": 4,
+        "sample": true
+      },
+      {
+        "id": "fashion-text-3",
+        "author": "Sample customer 03",
+        "quote": "The quantity selector made it easy to order a couple for the family.",
+        "rating": 5,
+        "sample": true
+      }
+    ],
+    "videos": [
+      {
+        "id": "fashion-video-1",
+        "author": "Customer story 01",
+        "title": "First look at the shirt",
+        "poster": "/ai/landing/fashion-landing-hero.jpg",
+        "url": "",
+        "sample": true
+      },
+      {
+        "id": "fashion-video-2",
+        "author": "Customer story 02",
+        "title": "Unboxing and first impressions",
+        "poster": "/ai/fashion/promo-1.jpg",
+        "url": "",
+        "sample": true
+      }
+    ]
+  }
+}
