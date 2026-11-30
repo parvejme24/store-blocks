@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolvePlan } from "../src/resolver.js";
-import { UserChoices } from "../src/types.js";
+import { isLayout, UserChoices } from "../src/types.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -27,6 +27,10 @@ describe("StoreBlocks CLI Resolver", () => {
 
     assert.equal(plan.choices.projectName, "my-mongo-shop");
     assert.ok(plan.allModules.includes("auth"));
+    assert.ok(plan.allModules.includes("storefront"));
+    assert.ok(plan.allModules.includes("cart"));
+    assert.ok(plan.allModules.includes("wishlist"));
+    assert.ok(plan.optionalEnvVars.includes("SMTP_HOST"));
     assert.ok(plan.allModules.includes("users"));
     assert.ok(plan.allModules.includes("products"));
     assert.ok(plan.allModules.includes("categories"));
@@ -90,4 +94,13 @@ describe("StoreBlocks CLI Resolver", () => {
     assert.ok(plan.allModules.includes("auth"), "auth should be auto-resolved as a dependency of reviews");
     assert.ok(plan.allModules.includes("users"), "users should be auto-resolved as a dependency of auth");
   });
+});
+
+
+describe("Specialty food storefronts", () => {
+  for (const layout of ["honey", "khejur-gur", "dry-fruits", "honey-landing", "gur-bundle", "fashion-landing", "grocery-landing", "cosmetics-landing", "medicine-landing", "organic-landing", "dry-fruits-landing", "electronics-landing", "general-landing"]) {
+    it(`accepts the ${layout} store type`, () => {
+      assert.ok(isLayout(layout));
+    });
+  }
 });

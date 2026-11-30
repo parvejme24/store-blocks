@@ -97,7 +97,7 @@ npx create-storeblocks doctor
 | `--db` | Choose primary database | `mongodb`, `postgresql` |
 | `--storage` | Choose media storage adapter | `local`, `cloudinary`, `s3` |
 | `--payments` | Comma-separated payment methods | `cod`, `stripe`, `sslcommerz` |
-| `--layout` | Store industry layout | `fashion`, `electronics`, `grocery`, `cosmetics`, `medicine`, `organic`, `general`, `landing` |
+| `--layout` | Store industry layout | `fashion`, `electronics`, `grocery`, `cosmetics`, `medicine`, `organic`, `honey`, `khejur-gur`, `dry-fruits`, `honey-landing`, `gur-bundle`, `fashion-landing`, `grocery-landing`, `cosmetics-landing`, `medicine-landing`, `organic-landing`, `dry-fruits-landing`, `electronics-landing`, `general-landing`, `general`, `landing` |
 | `--theme` | Visual styling theme | `minimal`, `bold`, `elegant` |
 | `--features` | Comma-separated optional modules | `reviews,coupons,wishlist,brands,social-boost` |
 | `-y, --yes` | Accept defaults / flags non-interactively | Flag |
@@ -118,3 +118,4 @@ This package is part of the [StoreBlocks Monorepo](https://github.com/parvejme24
 ## 📄 License
 
 MIT © [Md Parvej](https://github.com/parvejme24)
+
