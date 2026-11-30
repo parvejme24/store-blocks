@@ -1,5 +1,13 @@
-import { Check, Circle, XCircle } from "lucide-react";
+import { Check, ClipboardCheck, Package, PackageCheck, ShoppingBag, Truck, XCircle, type LucideIcon } from "lucide-react";
 import type { TimelineStep } from "@/lib/order-timeline";
+
+const STAGE_ICONS: Record<string, LucideIcon> = {
+  pending: ShoppingBag,
+  confirmed: ClipboardCheck,
+  processing: Package,
+  shipped: Truck,
+  delivered: PackageCheck
+};
 
 /**
  * Vertical order-status timeline. Server-renderable (no state), so the storefront
@@ -12,32 +20,34 @@ export function OrderTimeline({ steps }: { steps: TimelineStep[] }) {
       {steps.map((step, i) => {
         const last = i === steps.length - 1;
         const done = step.state === "done";
+        const current = step.state === "current";
+        const reached = done || current;
         const cancelled = step.state === "cancelled";
+        const StageIcon = STAGE_ICONS[step.key] ?? Package;
         return (
           <li key={step.key} className="relative flex gap-4 pb-6 last:pb-0" aria-current={step.state === "current" ? "step" : undefined}>
             {!last && (
               <span
                 aria-hidden="true"
-                className={`absolute left-[0.95rem] top-8 h-[calc(100%-2rem)] w-0.5 rounded-full ${done ? "bg-primary" : "bg-border"}`}
+                className={`absolute left-[1.2rem] top-10 h-[calc(100%-2.5rem)] w-0.5 rounded-full ${done ? "bg-emerald-500/60" : "bg-border"}`}
               />
             )}
             <span
-              className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ring-4 ring-background ${
-                done
-                  ? "bg-primary text-primary-foreground"
+              className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full ring-4 ring-card ${
+                reached
+                  ? `bg-emerald-600 text-white ${current ? "ring-emerald-500/20" : ""}`
                   : cancelled
                     ? "bg-destructive/15 text-destructive"
-                    : step.state === "current"
-                      ? "bg-primary/15 text-primary ring-primary/20"
-                      : "bg-muted text-muted-foreground"
+                    : "border border-border bg-muted text-muted-foreground"
               }`}
             >
-              {done ? <Check className="h-4 w-4" aria-hidden="true" /> : cancelled ? <XCircle className="h-4 w-4" aria-hidden="true" /> : <Circle className="h-3 w-3 fill-current" aria-hidden="true" />}
+              {reached ? <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" /> : cancelled ? <XCircle className="h-5 w-5" aria-hidden="true" /> : <StageIcon className="h-5 w-5" aria-hidden="true" />}
             </span>
             <div className="min-w-0 pt-1">
-              <p className={`text-sm font-semibold ${step.state === "upcoming" ? "text-muted-foreground" : "text-foreground"}`}>
-                {step.label}
-                {step.state === "current" && <span className="ml-2 rounded-full bg-primary/12 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">Now</span>}
+              <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold ${step.state === "upcoming" ? "text-muted-foreground" : "text-foreground"}`}>
+                <span>{step.label}</span>
+                {done && <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">Completed</span>}
+                {current && <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">Current status</span>}
               </p>
               {step.at && <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">{step.at}{step.note && step.note !== step.label ? ` · ${step.note}` : ""}</p>}
               {!step.at && step.state === "upcoming" && <p className="mt-0.5 text-xs text-muted-foreground">Waiting</p>}
