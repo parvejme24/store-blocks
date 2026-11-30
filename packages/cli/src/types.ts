@@ -1,5 +1,5 @@
 /** Store types. Each maps to a storefront template id in the generated frontend. */
-export const LAYOUTS = ["fashion", "electronics", "grocery", "cosmetics", "medicine", "organic", "general", "landing"] as const;
+export const LAYOUTS = ["fashion", "electronics", "grocery", "cosmetics", "medicine", "organic", "honey", "khejur-gur", "dry-fruits", "honey-landing", "gur-bundle", "fashion-landing", "grocery-landing", "cosmetics-landing", "medicine-landing", "organic-landing", "dry-fruits-landing", "electronics-landing", "general-landing", "general", "landing"] as const;
 export type Layout = (typeof LAYOUTS)[number];
 
 export function isLayout(value: unknown): value is Layout {
