@@ -1,0 +1,189 @@
+{
+  "announcement": "Free gift with orders over ৳2,500 · 100% authentic products",
+  "hero": {
+    "title": "Skin that feels like you, only brighter",
+    "subtitle": "Gentle, effective skincare and makeup, chosen by experts and loved by thousands.",
+    "eyebrow": "New: Vitamin C range",
+    "cta": "Shop skincare",
+    "image": "/ai/cosmetics/hero.jpg"
+  },
+  "sidePromos": [
+    {
+      "title": "Makeup must-haves",
+      "subtitle": "Lip, cheek and eye",
+      "eyebrow": "Makeup",
+      "image": "/ai/cosmetics/side-1.jpg"
+    },
+    {
+      "title": "Signature scents",
+      "subtitle": "Gift-ready fragrances",
+      "eyebrow": "Fragrance",
+      "image": "/ai/cosmetics/side-2.jpg"
+    }
+  ],
+  "categories": [
+    {
+      "title": "Skincare",
+      "image": "/ai/cosmetics/category-1.jpg"
+    },
+    {
+      "title": "Makeup",
+      "image": "/ai/cosmetics/category-2.jpg"
+    },
+    {
+      "title": "Lips",
+      "image": "/ai/cosmetics/category-3.jpg"
+    },
+    {
+      "title": "Haircare",
+      "image": "/ai/cosmetics/category-4.jpg"
+    },
+    {
+      "title": "Sun care",
+      "image": "/ai/cosmetics/category-5.jpg"
+    },
+    {
+      "title": "Fragrance",
+      "image": "/ai/cosmetics/category-6.jpg"
+    }
+  ],
+  "promos": [
+    {
+      "title": "Build your morning routine",
+      "subtitle": "Cleanse, treat, protect in three steps",
+      "eyebrow": "Routine",
+      "cta": "Start the routine",
+      "image": "/ai/cosmetics/promo-1.jpg"
+    },
+    {
+      "title": "Brushes and tools",
+      "subtitle": "Soft, cruelty-free bristles",
+      "eyebrow": "Up to 20% off",
+      "cta": "Shop tools",
+      "image": "/ai/cosmetics/promo-2.jpg"
+    }
+  ],
+  "brands": [
+    "Rose Lab",
+    "Dew Skin",
+    "Petal & Oak",
+    "Lumière",
+    "Bare Botanics",
+    "Cloud Nine"
+  ],
+  "testimonials": [
+    {
+      "quote": "The hyaluronic serum changed my skin in two weeks. Lightweight and no breakouts.",
+      "name": "Anika P.",
+      "location": "Dhaka"
+    },
+    {
+      "quote": "Authentic products and beautiful packaging. The free sample was a lovely touch.",
+      "name": "Shreya D.",
+      "location": "Chattogram"
+    },
+    {
+      "quote": "Finally a sunscreen with no white cast. Already on my second bottle.",
+      "name": "Maliha F.",
+      "location": "Sylhet"
+    }
+  ],
+  "products": [
+    {
+      "id": "c1",
+      "name": "Hydrating Hyaluronic Serum",
+      "slug": "hydrating-hyaluronic-serum",
+      "priceMinor": 165000,
+      "currency": "BDT",
+      "category": "Skincare",
+      "stock": 26,
+      "rating": 4.8,
+      "imageUrl": "/ai/cosmetics/product-c1.jpg",
+      "imageAlt": "Hydrating Hyaluronic Serum"
+    },
+    {
+      "id": "c2",
+      "name": "Gentle Foaming Cleanser",
+      "slug": "gentle-foaming-cleanser",
+      "priceMinor": 72000,
+      "currency": "BDT",
+      "category": "Skincare",
+      "stock": 40,
+      "rating": 4.6,
+      "imageUrl": "/ai/cosmetics/product-c2.jpg",
+      "imageAlt": "Gentle Foaming Cleanser"
+    },
+    {
+      "id": "c3",
+      "name": "Velvet Matte Lip Tint",
+      "slug": "velvet-matte-lip-tint",
+      "priceMinor": 48000,
+      "currency": "BDT",
+      "category": "Lips",
+      "stock": 3,
+      "rating": 4.5,
+      "imageUrl": "/ai/cosmetics/product-c3.jpg",
+      "imageAlt": "Velvet Matte Lip Tint"
+    },
+    {
+      "id": "c4",
+      "name": "Daily Mineral Sunscreen SPF 50",
+      "slug": "mineral-sunscreen-spf50",
+      "priceMinor": 98000,
+      "currency": "BDT",
+      "category": "Sun care",
+      "stock": 19,
+      "rating": 4.9,
+      "imageUrl": "/ai/cosmetics/product-c4.jpg",
+      "imageAlt": "Daily Mineral Sunscreen SPF 50"
+    },
+    {
+      "id": "c5",
+      "name": "Repair Hair Mask",
+      "slug": "repair-hair-mask",
+      "priceMinor": 88000,
+      "currency": "BDT",
+      "category": "Haircare",
+      "stock": 0,
+      "rating": 4.3,
+      "imageUrl": "/ai/cosmetics/product-c5.jpg",
+      "imageAlt": "Repair Hair Mask"
+    },
+    {
+      "id": "c6",
+      "name": "Vitamin C Brightening Cream",
+      "slug": "vitamin-c-brightening-cream",
+      "priceMinor": 124000,
+      "currency": "BDT",
+      "category": "Skincare",
+      "stock": 11,
+      "rating": 4.7,
+      "imageUrl": "/ai/cosmetics/product-c6.jpg",
+      "imageAlt": "Vitamin C Brightening Cream"
+    },
+    {
+      "id": "c7",
+      "name": "Eau de Parfum, Rose Oud (50 ml)",
+      "slug": "eau-de-parfum-rose-oud",
+      "priceMinor": 345000,
+      "currency": "BDT",
+      "category": "Fragrance",
+      "stock": 8,
+      "rating": 4.8,
+      "imageUrl": "/ai/cosmetics/product-c7.jpg",
+      "imageAlt": "Eau de Parfum, Rose Oud (50 ml)"
+    },
+    {
+      "id": "c8",
+      "name": "Soft Blend Brush Set",
+      "slug": "soft-blend-brush-set",
+      "priceMinor": 115000,
+      "currency": "BDT",
+      "category": "Makeup",
+      "stock": 17,
+      "rating": 4.6,
+      "imageUrl": "/ai/cosmetics/product-c8.jpg",
+      "imageAlt": "Soft Blend Brush Set"
+    }
+  ]
+}
