@@ -35,7 +35,7 @@ export function CodeBlock({ code, label = "Terminal", className = "" }: CodeBloc
           type="button"
           onClick={copy}
           aria-label={copied ? "Copied" : "Copy code"}
-          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-code-foreground transition-colors hover:bg-white/10 hover:text-code-foreground"
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-code-foreground transition-colors hover:bg-muted hover:text-code-foreground"
         >
           {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
           <span>{copied ? "Copied" : "Copy"}</span>
