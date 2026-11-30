@@ -3,18 +3,21 @@
   "label": "Cart",
   "description": "Shopping cart with guest cart tokens and user cart synchronization on login.",
   "type": "feature",
-  "dependsOn": ["products"],
+  "dependsOn": [
+    "products",
+    "auth"
+  ],
   "uses": [],
   "variants": {
     "db": {
       "mongodb": {
-        "path": "backend/db/mongodb",
+        "path": "db/mongodb",
         "dependencies": {
           "mongoose": "^8"
         }
       },
       "postgresql": {
-        "path": "backend/db/postgresql",
+        "path": "db/postgresql",
         "dependencies": {
           "drizzle-orm": "~0.36",
           "pg": "^8"
@@ -31,8 +34,10 @@
   },
   "frontend": {
     "apiSlice": "cartApi",
-    "storefrontComponents": ["CartDrawer", "CartItemRow"]
+    "storefrontComponents": [
+      "CartDrawer",
+      "CartItemRow"
+    ]
   },
   "since": "0.1.0"
 }
-

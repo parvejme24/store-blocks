@@ -3,18 +3,20 @@
   "label": "Coupons",
   "description": "Percentage or fixed discount coupons, usage limits, and minimum order values.",
   "type": "feature",
-  "dependsOn": [],
+  "dependsOn": [
+    "auth"
+  ],
   "uses": [],
   "variants": {
     "db": {
       "mongodb": {
-        "path": "backend/db/mongodb",
+        "path": "db/mongodb",
         "dependencies": {
           "mongoose": "^8"
         }
       },
       "postgresql": {
-        "path": "backend/db/postgresql",
+        "path": "db/postgresql",
         "dependencies": {
           "drizzle-orm": "~0.36",
           "pg": "^8"
@@ -39,4 +41,3 @@
   },
   "since": "0.1.0"
 }
-
