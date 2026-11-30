@@ -7,6 +7,7 @@ import { ResourceList } from "@/components/data/ResourceList";
 import { API_URL, apiGet } from "@/lib/api";
 import { canAccess, FEATURE_GROUPS, getFeature, type FeatureId } from "./features";
 import { PageHeader } from "./ui/primitives";
+import { LandingContentPanel } from "./panels/landing-content";
 import { DemoFeature } from "./DemoFeature";
 import { useDemo, useRole } from "./AdminShell";
 
@@ -109,7 +110,9 @@ export function FeatureView({ featureId }: { featureId: FeatureId }) {
         }
       />
 
-      {demo && canAccess(role, featureId) ? (
+      {featureId === "landing-content" && canAccess(role, featureId) ? (
+        <LandingContentPanel />
+      ) : demo && canAccess(role, featureId) ? (
         <DemoFeature featureId={featureId} />
       ) : !canAccess(role, featureId) ? (
         <div className="flex flex-col items-center rounded-2xl border border-dashed border-border px-6 py-16 text-center">
