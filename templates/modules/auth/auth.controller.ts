@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { AppError, ErrorCodes } from "../../../shared-base/src/index.js";
+import { AppError, ErrorCodes } from "../../shared/index.js";
 import { AuthService } from "./auth.service.js";
 
 const COOKIE_OPTIONS = {
@@ -16,6 +16,7 @@ export class AuthController {
     try {
       const { response, tokens } = await this.service.register(req.body);
       res.cookie("refreshToken", tokens.refreshToken, COOKIE_OPTIONS);
+      res.cookie("accessToken", tokens.accessToken, { ...COOKIE_OPTIONS, maxAge: 15 * 60 * 1000 });
       res.status(201).json({
         success: true,
         data: response
@@ -29,6 +30,7 @@ export class AuthController {
     try {
       const { response, tokens } = await this.service.login(req.body);
       res.cookie("refreshToken", tokens.refreshToken, COOKIE_OPTIONS);
+      res.cookie("accessToken", tokens.accessToken, { ...COOKIE_OPTIONS, maxAge: 15 * 60 * 1000 });
       res.status(200).json({
         success: true,
         data: response
@@ -45,6 +47,7 @@ export class AuthController {
         throw new AppError(ErrorCodes.UNAUTHENTICATED, "Refresh token required", 401);
       }
       const { accessToken } = await this.service.refresh(token);
+      res.cookie("accessToken", accessToken, { ...COOKIE_OPTIONS, maxAge: 15 * 60 * 1000 });
       res.status(200).json({
         success: true,
         data: { accessToken }
@@ -57,6 +60,7 @@ export class AuthController {
   logout = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       res.clearCookie("refreshToken", COOKIE_OPTIONS);
+      res.clearCookie("accessToken", COOKIE_OPTIONS);
       res.status(200).json({
         success: true,
         data: { message: "Logged out successfully" }

@@ -2,15 +2,15 @@ import { z } from "zod";
 
 export const registerSchema = z.object({
   name: z.string().min(1, "Name is required"),
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  email: z.string().trim().toLowerCase().email("Invalid email address"),
+  password: z.string().min(8, "Password must be at least 8 characters").max(72),
   phone: z.string().optional()
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 
 export const loginSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: z.string().trim().toLowerCase().email("Invalid email address"),
   password: z.string().min(1, "Password is required")
 });
 
@@ -28,6 +28,7 @@ export interface AuthTokens {
 }
 
 export interface AuthUser {
+  credentialsChangedAt?: Date | null;
   id: string;
   name: string;
   email: string;
@@ -41,3 +42,7 @@ export interface AuthResponse {
   };
 }
 
+
+export const forgotPasswordSchema = z.object({ email: z.string().trim().toLowerCase().email().max(254) });
+export const verifyOtpSchema = forgotPasswordSchema.extend({ code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code") });
+export const resetPasswordSchema = forgotPasswordSchema.extend({ resetToken: z.string().regex(/^[a-f0-9]{64}$/), password: z.string().min(8).max(72) });

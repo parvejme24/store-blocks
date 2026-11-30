@@ -1,11 +1,12 @@
+import { recoveryRouter } from "./auth-recovery.routes.js";
 import { Router } from "express";
-import { validate } from "../../../backend-base/src/middlewares/validate.js";
-import { userRepository } from "../../users/backend/db/mongodb/users.repository.impl.js";
+import { validate } from "../../middlewares/validate.js";
+import { userRepository } from "../users/users.repository.impl.js";
 import {
   registerSchema,
   loginSchema,
   refreshTokenSchema
-} from "../shared/auth.schemas.js";
+} from "./auth.validation.js";
 import { AuthController } from "./auth.controller.js";
 import { AuthService } from "./auth.service.js";
 import { requireAuth } from "./auth.middleware.js";
@@ -14,6 +15,8 @@ export function createAuthRouter(userRepo = userRepository): Router {
   const router = Router();
   const service = new AuthService(userRepo);
   const controller = new AuthController(service);
+
+  router.use(recoveryRouter);
 
   router.post("/register", validate({ body: registerSchema }), controller.register);
   router.post("/login", validate({ body: loginSchema }), controller.login);
