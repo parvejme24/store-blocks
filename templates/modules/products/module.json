@@ -3,18 +3,22 @@
   "label": "Products",
   "description": "Product catalog: CRUD, variants, stock, images, search, filters, and sorting.",
   "type": "core",
-  "dependsOn": [],
-  "uses": ["storage"],
+  "dependsOn": [
+    "auth"
+  ],
+  "uses": [
+    "storage"
+  ],
   "variants": {
     "db": {
       "mongodb": {
-        "path": "backend/db/mongodb",
+        "path": "db/mongodb",
         "dependencies": {
           "mongoose": "^8"
         }
       },
       "postgresql": {
-        "path": "backend/db/postgresql",
+        "path": "db/postgresql",
         "dependencies": {
           "drizzle-orm": "~0.36",
           "pg": "^8"
@@ -45,4 +49,3 @@
   },
   "since": "0.1.0"
 }
-
