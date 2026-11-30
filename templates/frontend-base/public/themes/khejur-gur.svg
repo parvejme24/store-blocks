@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#efe3c8"/><stop offset="1" stop-color="#c8ad7b"/></linearGradient><linearGradient id="gur" x2=".5" y2="1"><stop stop-color="#d89345"/><stop offset="1" stop-color="#79401f"/></linearGradient><radialGradient id="plate"><stop stop-color="#eee1bf"/><stop offset="1" stop-color="#b6a27a"/></radialGradient><filter id="shadow"><feGaussianBlur stdDeviation="17"/></filter></defs>
+<path fill="url(#sky)" d="M0 0h1600v1000H0z"/><circle cx="1250" cy="190" r="110" fill="#fff2cc" opacity=".65"/>
+<g fill="#6e7654" opacity=".3"><path d="M1090 660l35-450 20 450z"/><path d="M1130 230q-140-220-260-50 130-40 260 50m0 0q120-250 260-80-160-20-260 80m0 0q-200-60-250 100 100-110 250-100m0 0q200-90 280 90-150-100-280-90m0 0q-40-210 70-210-60 110-70 210"/></g>
+<path fill="#b19b6b" opacity=".4" d="M0 640q350-80 700 10t900-15v365H0z"/>
+<ellipse cx="1090" cy="850" rx="390" ry="76" fill="#51341c" opacity=".2" filter="url(#shadow)"/>
+<ellipse cx="1090" cy="802" rx="380" ry="121" fill="#84704b"/><ellipse cx="1090" cy="785" rx="376" ry="115" fill="url(#plate)"/><ellipse cx="1090" cy="782" rx="333" ry="91" fill="none" stroke="#a89468" stroke-width="4"/>
+<g stroke="#844b27" stroke-width="3"><path d="M882 635l180-37 90 54-173 46z" fill="#e0a15b"/><path d="M882 635v126l97 57V698z" fill="#9c542a"/><path d="M979 698l173-46v117l-173 49z" fill="url(#gur)"/>
+<path d="M1090 663l154-29 94 45-154 42z" fill="#d9994c"/><path d="M1090 663v105l94 51v-98z" fill="#9a542c"/><path d="M1184 721l154-42v99l-154 41z" fill="url(#gur)"/>
+<path d="M1025 541l140-29 85 46-143 38z" fill="#e3ac68"/><path d="M1025 541v94l82 48v-87z" fill="#9c5b30"/><path d="M1107 596l143-38v89l-143 36z" fill="url(#gur)"/></g>
+<g fill="#e0b47a"><circle cx="905" cy="790" r="8"/><circle cx="1306" cy="806" r="6"/><circle cx="1006" cy="837" r="5"/></g>
+<path d="M1390 640q60 30 30 100l-38 65h-101l-20-74q-12-66 49-90z" fill="#985f38"/><ellipse cx="1343" cy="647" rx="55" ry="17" fill="#663b23"/><path d="M1394 674q85-5 64 59-20 36-54 21" fill="none" stroke="#985f38" stroke-width="22"/>
+</svg>
