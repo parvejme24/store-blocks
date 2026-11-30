@@ -1,12 +1,12 @@
 import bcrypt from "bcryptjs";
-import { AppError, ErrorCodes } from "../../../shared-base/src/index.js";
-import { UserRepository } from "../../users/backend/users.repository.js";
+import { AppError, ErrorCodes } from "../../shared/index.js";
+import { UserRepository } from "../users/users.repository.js";
 import {
   RegisterInput,
   LoginInput,
   AuthResponse,
   AuthTokens
-} from "../shared/auth.schemas.js";
+} from "./auth.validation.js";
 import { generateTokens, verifyRefreshToken } from "./auth.tokens.js";
 
 export class AuthService {
@@ -31,7 +31,9 @@ export class AuthService {
         email: input.email,
         password: input.password,
         phone: input.phone,
-        role: "customer"
+        role: "customer",
+        addresses: [],
+        isActive: true
       },
       passwordHash
     );
@@ -80,7 +82,7 @@ export class AuthService {
       role: userWithPassword.role
     };
 
-    const tokens = generateTokens(user);
+    const tokens = generateTokens({ ...user, credentialsChangedAt: userWithPassword.credentialsChangedAt });
 
     return {
       tokens,
@@ -101,6 +103,9 @@ export class AuthService {
         throw new AppError(ErrorCodes.UNAUTHENTICATED, "User no longer exists or is inactive", 401);
       }
 
+      if ((payload.credentialsChangedAt ?? 0) !== (user.credentialsChangedAt ? new Date(user.credentialsChangedAt).getTime() : 0)) {
+        throw new AppError(ErrorCodes.UNAUTHENTICATED, "Please sign in again after changing your password", 401);
+      }
       const tokens = generateTokens(user);
       return { accessToken: tokens.accessToken };
     } catch (error: any) {

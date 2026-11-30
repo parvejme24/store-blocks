@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { AppError, ErrorCodes } from "../../../shared-base/src/index.js";
+import { AppError, ErrorCodes } from "../../shared/index.js";
 import { verifyAccessToken } from "./auth.tokens.js";
 
 export interface AuthenticatedUser {
@@ -60,3 +60,9 @@ export function requireAdmin(req: Request, _res: Response, next: NextFunction): 
   });
 }
 
+
+/** Attach credentials when present; guests can still use their cart. */
+export function optionalAuth(req: Request, res: Response, next: NextFunction): void {
+  if (req.headers.authorization || req.cookies?.accessToken) requireAuth(req, res, next);
+  else next();
+}
