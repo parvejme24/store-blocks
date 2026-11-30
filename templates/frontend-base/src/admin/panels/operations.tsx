@@ -7,6 +7,7 @@ import { fromMinor, newId, settingsSchema, toMinor, useEntityForm, zoneSchema } 
 import type { DemoDataset, DemoSettings, DemoUpdate, DemoZone, MediaImage } from "../demo/dataset";
 import { BUTTON, ConfirmDialog, EmptyState, Field, INPUT, Panel, RowActions, Sheet, SheetFooter, Table, Td, TEXTAREA, Tr } from "../ui/primitives";
 import { ImageUploader } from "../ui/media";
+import { ShippingAreasPanel } from "./shipping-areas";
 
 /* ============================ Shipping ============================ */
 
@@ -62,6 +63,8 @@ function ShippingPanel({ data, update }: { data: DemoDataset; update: DemoUpdate
   }
 
   return (
+    <div className="space-y-6">
+    <ShippingAreasPanel />
     <Panel
       title="Delivery zones"
       description="Checkout picks a zone from this list and charges its rate. Free shipping applies above the threshold."
@@ -106,6 +109,7 @@ function ShippingPanel({ data, update }: { data: DemoDataset; update: DemoUpdate
         onCancel={() => setPending(null)}
       />
     </Panel>
+    </div>
   );
 }
 
@@ -134,7 +138,7 @@ function NotificationsPanel() {
           Send test email
         </button>
         {sent && (
-          <p role="status" className="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400">
+          <p role="status" className="flex items-center gap-2 text-sm text-amber-600">
             <AlertTriangle className="h-4 w-4" aria-hidden="true" />
             Demo mode: connect SMTP to send a real email.
           </p>
@@ -238,7 +242,7 @@ function SettingsForm({ data, update }: { data: DemoDataset; update: DemoUpdate 
       </Panel>
 
       <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-border/80 bg-card/90 p-4 shadow-lg backdrop-blur">
-        {saved && <p role="status" className="mr-auto text-sm text-emerald-600 dark:text-emerald-400">Saved in this demo session.</p>}
+        {saved && <p role="status" className="mr-auto text-sm text-emerald-600">Saved in this demo session.</p>}
         <button type="submit" className={BUTTON.primary}>
           <Save className="h-4 w-4" aria-hidden="true" />
           Save settings
