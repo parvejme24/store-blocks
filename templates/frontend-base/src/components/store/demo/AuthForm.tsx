@@ -6,21 +6,23 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { CheckCircle2 } from "lucide-react";
+import { apiPost } from "@/lib/api";
+import { PasswordInput } from "./PasswordInput";
 import { useStoreBasePath } from "../StoreProviders";
 
 const FIELD =
-  "h-11 w-full rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "h-11 w-full rounded-lg border border-input bg-background px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const loginSchema = z.object({
-  email: z.string().trim().email("Enter a valid email address."),
-  password: z.string().min(8, "Password must be at least 8 characters.")
+  email: z.string().trim().min(1, "Email is required.").email("Enter a valid email address."),
+  password: z.string().min(1, "Password is required.").min(8, "Password must be at least 8 characters.").max(72, "Password must be at most 72 characters.")
 });
 
 const registerSchema = z
   .object({
     fullName: z.string().trim().min(2, "Enter your full name."),
-    email: z.string().trim().email("Enter a valid email address."),
-    password: z.string().min(8, "Password must be at least 8 characters."),
+    email: z.string().trim().min(1, "Email is required.").email("Enter a valid email address."),
+    password: z.string().min(1, "Password is required.").min(8, "Password must be at least 8 characters.").max(72, "Password must be at most 72 characters."),
     confirmPassword: z.string(),
     terms: z.literal(true, { errorMap: () => ({ message: "You must accept the terms to continue." }) })
   })
@@ -32,12 +34,10 @@ const registerSchema = z
 type LoginValues = z.infer<typeof loginSchema>;
 type RegisterValues = z.infer<typeof registerSchema>;
 
-/**
- * Sign-in and registration forms for a theme site. Demo only: nothing is sent to a
- * server, and passwords are never stored or logged.
- */
+/** Storefront sign-in and registration use the authentication API. */
 export function AuthForm({ mode, storeName }: { mode: "login" | "register"; storeName: string }) {
   const basePath = useStoreBasePath();
+  const [apiError, setApiError] = useState("");
   const [done, setDone] = useState<string | null>(null);
   const isLogin = mode === "login";
 
@@ -52,10 +52,10 @@ export function AuthForm({ mode, storeName }: { mode: "login" | "register"; stor
       <div className="mx-auto max-w-md rounded-3xl border border-border bg-card p-8 text-center sm:p-10">
         <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500" aria-hidden="true" />
         <h1 className="mt-5 text-2xl font-bold tracking-tight">{done}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Demo mode: no real account was created or signed in.</p>
+        <p className="mt-2 text-sm text-muted-foreground">You are signed in and ready to shop.</p>
         <div className="mt-8 flex flex-col gap-3">
           <Link href={`${basePath}/products`} className="btn-brand justify-center">Start shopping</Link>
-          <Link href={`${basePath}/admin`} className="btn-ghost justify-center">Open admin demo</Link>
+          <Link href="/account" className="btn-ghost justify-center">My account</Link>
         </div>
       </div>
     );
@@ -72,15 +72,25 @@ export function AuthForm({ mode, storeName }: { mode: "login" | "register"; stor
       {isLogin ? (
         <form
           noValidate
-          onSubmit={login.handleSubmit(() => setDone("Welcome back!"))}
+          onSubmit={login.handleSubmit(async (values) => {
+            setApiError("");
+            const result = await apiPost("/api/auth/login", values);
+            if (result.ok) { if (!basePath) await apiPost("/api/cart/merge-guest", {}); window.dispatchEvent(new Event("store-auth-changed")); setDone("Welcome back!"); } else setApiError(result.message);
+          })}
           className="mt-8 space-y-5"
         >
           <Field label="Email" error={login.formState.errors.email?.message}>
-            <input {...login.register("email")} type="email" autoComplete="email" className={FIELD} aria-invalid={!!login.formState.errors.email} />
+            <input {...login.register("email")} id="auth-email" required type="email" autoComplete="email" className={FIELD} aria-invalid={!!login.formState.errors.email} />
           </Field>
-          <Field label="Password" error={login.formState.errors.password?.message}>
-            <input {...login.register("password")} type="password" autoComplete="current-password" className={FIELD} aria-invalid={!!login.formState.errors.password} />
-          </Field>
+          <div className="space-y-2">
+            <Field label="Password" error={login.formState.errors.password?.message}>
+              <PasswordInput {...login.register("password")} id="auth-password" required autoComplete="current-password" className={FIELD} aria-invalid={!!login.formState.errors.password} />
+            </Field>
+            <div className="text-right">
+              <Link href={`${basePath}/forgot-password`} className="text-sm font-medium text-primary underline underline-offset-4">Forgot password?</Link>
+            </div>
+          </div>
+          {apiError && <p role="alert" className="text-sm text-destructive">{apiError}</p>}
           <button type="submit" disabled={login.formState.isSubmitting} className="btn-brand w-full justify-center disabled:opacity-60">
             Sign in
           </button>
@@ -88,20 +98,24 @@ export function AuthForm({ mode, storeName }: { mode: "login" | "register"; stor
       ) : (
         <form
           noValidate
-          onSubmit={register.handleSubmit(() => setDone("Account created!"))}
+          onSubmit={register.handleSubmit(async (values) => {
+            setApiError("");
+            const result = await apiPost("/api/auth/register", { name: values.fullName, email: values.email, password: values.password });
+            if (result.ok) { if (!basePath) await apiPost("/api/cart/merge-guest", {}); window.dispatchEvent(new Event("store-auth-changed")); setDone("Account created!"); } else setApiError(result.message);
+          })}
           className="mt-8 space-y-5"
         >
           <Field label="Full name" error={register.formState.errors.fullName?.message}>
-            <input {...register.register("fullName")} autoComplete="name" className={FIELD} aria-invalid={!!register.formState.errors.fullName} />
+            <input {...register.register("fullName")} id="auth-full-name" autoComplete="name" className={FIELD} aria-invalid={!!register.formState.errors.fullName} />
           </Field>
           <Field label="Email" error={register.formState.errors.email?.message}>
-            <input {...register.register("email")} type="email" autoComplete="email" className={FIELD} aria-invalid={!!register.formState.errors.email} />
+            <input {...register.register("email")} id="auth-email" type="email" autoComplete="email" className={FIELD} aria-invalid={!!register.formState.errors.email} />
           </Field>
           <Field label="Password" error={register.formState.errors.password?.message}>
-            <input {...register.register("password")} type="password" autoComplete="new-password" className={FIELD} aria-invalid={!!register.formState.errors.password} />
+            <PasswordInput {...register.register("password")} id="auth-password" required autoComplete="new-password" className={FIELD} aria-invalid={!!register.formState.errors.password} />
           </Field>
           <Field label="Confirm password" error={register.formState.errors.confirmPassword?.message}>
-            <input {...register.register("confirmPassword")} type="password" autoComplete="new-password" className={FIELD} aria-invalid={!!register.formState.errors.confirmPassword} />
+            <PasswordInput {...register.register("confirmPassword")} id="auth-confirm-password" required autoComplete="new-password" className={FIELD} aria-invalid={!!register.formState.errors.confirmPassword} />
           </Field>
           <div>
             <label className="flex items-start gap-3 text-sm text-muted-foreground">
@@ -112,6 +126,7 @@ export function AuthForm({ mode, storeName }: { mode: "login" | "register"; stor
               <p role="alert" className="mt-1.5 text-xs text-destructive">{register.formState.errors.terms.message}</p>
             )}
           </div>
+          {apiError && <p role="alert" className="text-sm text-destructive">{apiError}</p>}
           <button type="submit" disabled={register.formState.isSubmitting} className="btn-brand w-full justify-center disabled:opacity-60">
             Create account
           </button>
@@ -130,10 +145,10 @@ export function AuthForm({ mode, storeName }: { mode: "login" | "register"; stor
 
 function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
   return (
-    <label className="block space-y-1.5">
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+    <div className="block space-y-1.5">
+      <label htmlFor={`auth-${label.toLowerCase().replaceAll(" ", "-")}`} className="block text-xs font-medium text-muted-foreground">{label}</label>
       {children}
       {error && <span role="alert" className="block text-xs text-destructive">{error}</span>}
-    </label>
+    </div>
   );
 }
