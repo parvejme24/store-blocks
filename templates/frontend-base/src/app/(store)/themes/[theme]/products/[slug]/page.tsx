@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { StoreFrame } from "@/components/store/StoreFrame";
 import { ProductDetail } from "@/components/store/demo/ProductDetail";
 import { getCatalog } from "@/lib/catalog";
@@ -18,6 +18,7 @@ export default async function ThemeProductPage({
   const { theme: themeId, slug } = await params;
   const template = STORE_TEMPLATES.find((t) => t.id === themeId);
   if (!template) notFound();
+  if (template.kind === "landing") redirect(`/themes/${template.id}#order`);
 
   const catalog = await getCatalog(24);
   const all = catalog.length > 0 ? catalog : template.samples;
