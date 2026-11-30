@@ -59,7 +59,7 @@ export function LandingLayout({ product }: { product?: LandingProduct }) {
     <div className="max-w-4xl mx-auto space-y-16 py-6">
       {/* Sales Funnel Hero */}
       <section className="text-center space-y-6">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 px-4 py-1 text-xs font-bold uppercase tracking-wider">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 text-red-600 px-4 py-1 text-xs font-bold uppercase tracking-wider">
           🔥 Limited Time Offer — Cash On Delivery Available
         </span>
         <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
@@ -71,7 +71,7 @@ export function LandingLayout({ product }: { product?: LandingProduct }) {
 
         {/* Pricing badge */}
         <div className="flex items-center justify-center gap-3 text-2xl font-black">
-          <span className="text-red-600 dark:text-red-400">
+          <span className="text-red-600">
             {(p.priceMinor / 100).toLocaleString()} {p.currency}
           </span>
           {p.originalPriceMinor && (
@@ -123,10 +123,10 @@ export function LandingLayout({ product }: { product?: LandingProduct }) {
         </div>
 
         {orderPlaced ? (
-          <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 p-8 text-center space-y-3">
+          <div className="rounded-2xl bg-emerald-50 border border-emerald-300 p-8 text-center space-y-3">
             <CheckCircle2 className="h-12 w-12 text-emerald-600 mx-auto" />
-            <h3 className="text-xl font-bold text-emerald-800 dark:text-emerald-200">Order Confirmed!</h3>
-            <p className="text-sm text-emerald-700 dark:text-emerald-300">
+            <h3 className="text-xl font-bold text-emerald-800">Order Confirmed!</h3>
+            <p className="text-sm text-emerald-700">
               Thank you {name}. Our customer support representative will call you at {phone} to verify delivery details.
             </p>
           </div>

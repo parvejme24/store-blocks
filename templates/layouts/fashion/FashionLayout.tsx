@@ -22,28 +22,28 @@ export function FashionLayout({ products = [] }: { products?: FashionProduct[] }
   return (
     <div className="space-y-16">
       {/* Fashion Editorial Hero */}
-      <section className="relative overflow-hidden rounded-3xl bg-neutral-900 text-white p-8 md:p-20 shadow-xl">
+      <section className="relative overflow-hidden rounded-3xl bg-stone-100 text-neutral-900 p-8 md:p-20 shadow-xl">
         <div className="relative z-10 max-w-2xl space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-semibold backdrop-blur tracking-widest uppercase">
-            <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+          <div className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 text-xs font-semibold backdrop-blur tracking-widest uppercase">
+            <Sparkles className="h-3.5 w-3.5 text-amber-500" />
             Autumn / Winter Capsule
           </div>
           <h1 className="text-4xl md:text-6xl font-light tracking-tight leading-tight">
             Effortless Elegance, <span className="font-serif italic font-normal">Modern Silhouettes</span>
           </h1>
-          <p className="text-neutral-300 text-base md:text-lg max-w-lg font-light leading-relaxed">
+          <p className="text-neutral-600 text-base md:text-lg max-w-lg font-light leading-relaxed">
             Curated seasonal collection crafted from sustainable Italian wool and natural fibres. Designed to outlast trends.
           </p>
           <div className="flex flex-wrap gap-4 pt-2">
             <Link
               href="#collection"
-              className="inline-flex items-center gap-2 rounded-full bg-white px-8 py-3.5 text-sm font-medium text-neutral-900 transition hover:bg-neutral-100 shadow-md"
+              className="inline-flex items-center gap-2 rounded-full bg-neutral-900 px-8 py-3.5 text-sm font-medium text-white transition hover:bg-neutral-800 shadow-md"
             >
               Explore Collection <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="#lookbook"
-              className="inline-flex items-center gap-2 rounded-full border border-white/30 px-8 py-3.5 text-sm font-medium text-white transition hover:bg-white/10"
+              className="inline-flex items-center gap-2 rounded-full border border-neutral-900/20 px-8 py-3.5 text-sm font-medium text-neutral-900 transition hover:bg-white"
             >
               View Lookbook
             </Link>
@@ -84,7 +84,7 @@ export function FashionLayout({ products = [] }: { products?: FashionProduct[] }
               const activeColor = selectedColor[p.id] || p.colors?.[0] || "#111827";
               return (
                 <div key={p.id} className="group flex flex-col space-y-3">
-                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-neutral-100 dark:bg-neutral-800">
+                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-neutral-100">
                     {p.images?.[0] ? (
                       <img
                         src={p.images[0].key}
@@ -169,7 +169,7 @@ export function FashionLayout({ products = [] }: { products?: FashionProduct[] }
             </button>
           </div>
         </div>
-        <div className="h-64 rounded-2xl bg-neutral-200 dark:bg-neutral-800 flex items-center justify-center text-muted-foreground border">
+        <div className="h-64 rounded-2xl bg-neutral-200 flex items-center justify-center text-muted-foreground border">
           <span className="text-sm font-medium">Lookbook Editorial Showcase</span>
         </div>
       </section>
