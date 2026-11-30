@@ -6,7 +6,7 @@ import {
   PaymentVerification,
   PaymentCallbackRequest,
   PaymentWebhookRequest
-} from "../../../../packages/module-kit/src/index.js";
+} from "../../../shared/index.js";
 
 export class CodPaymentAdapter implements PaymentAdapter {
   readonly id = "cod";
