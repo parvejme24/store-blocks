@@ -1,4 +1,4 @@
-import { UnitOfWork } from "../../../../shared/src/index.js";
+import { UnitOfWork } from "../../shared/index.js";
 import { db } from "./connection.js";
 
 export class PostgresUnitOfWork implements UnitOfWork {
