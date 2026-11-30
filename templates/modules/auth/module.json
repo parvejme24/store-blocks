@@ -3,7 +3,9 @@
   "label": "Authentication",
   "description": "JWT authentication, login, registration, refresh tokens, and role-based access control.",
   "type": "core",
-  "dependsOn": ["users"],
+  "dependsOn": [
+    "users"
+  ],
   "uses": [],
   "dependencies": {
     "bcryptjs": "^3.0.0",
@@ -18,8 +20,27 @@
   },
   "frontend": {
     "apiSlice": "authApi",
-    "storefrontComponents": ["LoginForm", "RegisterForm"]
+    "storefrontComponents": [
+      "LoginForm",
+      "RegisterForm"
+    ]
   },
-  "since": "0.1.0"
+  "since": "0.1.0",
+  "variants": {
+    "db": {
+      "mongodb": {
+        "path": "db/mongodb"
+      },
+      "postgresql": {
+        "path": "db/postgresql"
+      }
+    }
+  },
+  "optionalEnv": [
+    "SMTP_HOST",
+    "SMTP_PORT",
+    "SMTP_USER",
+    "SMTP_PASS",
+    "SMTP_FROM"
+  ]
 }
-
