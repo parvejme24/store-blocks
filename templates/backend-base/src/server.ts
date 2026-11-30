@@ -31,7 +31,8 @@ async function bootstrap() {
     process.on("SIGTERM", () => shutdown("SIGTERM"));
     process.on("SIGINT", () => shutdown("SIGINT"));
   } catch (error) {
-    logger.error({ error }, "Error during application bootstrap");
+    // "err" is the key pino serialises (message and stack); other keys print as {}.
+    logger.error({ err: error }, "Error during application bootstrap");
     process.exit(1);
   }
 }
