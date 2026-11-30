@@ -1,0 +1,189 @@
+{
+  "announcement": "Delivery in 30 minutes across the city · Free over ৳1,000",
+  "hero": {
+    "title": "Fresh groceries at your door in 30 minutes",
+    "subtitle": "Farm-fresh produce, dairy, bakery and pantry staples, picked and packed with care.",
+    "eyebrow": "Fresh every morning",
+    "cta": "Start shopping",
+    "image": "/ai/grocery/hero.jpg"
+  },
+  "sidePromos": [
+    {
+      "title": "Fruits & vegetables",
+      "subtitle": "Save up to 25%",
+      "eyebrow": "Fresh produce",
+      "image": "/ai/grocery/side-1.jpg"
+    },
+    {
+      "title": "Bakery, baked today",
+      "subtitle": "Sourdough from ৳320",
+      "eyebrow": "Bakery",
+      "image": "/ai/grocery/side-2.jpg"
+    }
+  ],
+  "categories": [
+    {
+      "title": "Produce",
+      "image": "/ai/grocery/category-1.jpg"
+    },
+    {
+      "title": "Dairy & Eggs",
+      "image": "/ai/grocery/category-2.jpg"
+    },
+    {
+      "title": "Bakery",
+      "image": "/ai/grocery/category-3.jpg"
+    },
+    {
+      "title": "Drinks",
+      "image": "/ai/grocery/category-4.jpg"
+    },
+    {
+      "title": "Pantry",
+      "image": "/ai/grocery/category-5.jpg"
+    },
+    {
+      "title": "Snacks",
+      "image": "/ai/grocery/category-6.jpg"
+    }
+  ],
+  "promos": [
+    {
+      "title": "Stock up on pantry staples",
+      "subtitle": "Rice, flour, oil and spices",
+      "eyebrow": "Bulk savings",
+      "cta": "Shop pantry",
+      "image": "/ai/grocery/promo-1.jpg"
+    },
+    {
+      "title": "Breakfast, sorted",
+      "subtitle": "Eggs, milk, bread and juice",
+      "eyebrow": "Morning basket",
+      "cta": "Build a basket",
+      "image": "/ai/grocery/promo-2.jpg"
+    }
+  ],
+  "brands": [
+    "Morning Farm",
+    "Green Fields",
+    "Pantry Co.",
+    "Daily Dairy",
+    "Sunrise Bakery",
+    "Orchard Fresh"
+  ],
+  "testimonials": [
+    {
+      "quote": "Vegetables arrive crisp and the eggs are always fresh. Delivery is genuinely fast.",
+      "name": "Mitu H.",
+      "location": "Dhaka"
+    },
+    {
+      "quote": "The weekly basket saves me a trip to the market. Prices are fair too.",
+      "name": "Arif C.",
+      "location": "Gazipur"
+    },
+    {
+      "quote": "Easy to find everything and substitutions are always sensible.",
+      "name": "Lamia T.",
+      "location": "Narayanganj"
+    }
+  ],
+  "products": [
+    {
+      "id": "g1",
+      "name": "Farm Eggs (12 pcs)",
+      "slug": "farm-eggs-12",
+      "priceMinor": 18000,
+      "currency": "BDT",
+      "category": "Dairy & Eggs",
+      "stock": 40,
+      "rating": 4.8,
+      "imageUrl": "/ai/grocery/product-g1.jpg",
+      "imageAlt": "Farm Eggs (12 pcs)"
+    },
+    {
+      "id": "g2",
+      "name": "Organic Bananas (1 kg)",
+      "slug": "organic-bananas-1kg",
+      "priceMinor": 9500,
+      "currency": "BDT",
+      "category": "Produce",
+      "stock": 25,
+      "rating": 4.6,
+      "imageUrl": "/ai/grocery/product-g2.jpg",
+      "imageAlt": "Organic Bananas (1 kg)"
+    },
+    {
+      "id": "g3",
+      "name": "Sourdough Loaf",
+      "slug": "sourdough-loaf",
+      "priceMinor": 32000,
+      "currency": "BDT",
+      "category": "Bakery",
+      "stock": 6,
+      "rating": 4.9,
+      "imageUrl": "/ai/grocery/product-g3.jpg",
+      "imageAlt": "Sourdough Loaf"
+    },
+    {
+      "id": "g4",
+      "name": "Whole Milk (1 L)",
+      "slug": "whole-milk-1l",
+      "priceMinor": 11000,
+      "currency": "BDT",
+      "category": "Dairy & Eggs",
+      "stock": 0,
+      "rating": 4.5,
+      "imageUrl": "/ai/grocery/product-g4.jpg",
+      "imageAlt": "Whole Milk (1 L)"
+    },
+    {
+      "id": "g5",
+      "name": "Cold-Pressed Orange Juice (1 L)",
+      "slug": "orange-juice-1l",
+      "priceMinor": 26000,
+      "currency": "BDT",
+      "category": "Drinks",
+      "stock": 18,
+      "rating": 4.4,
+      "imageUrl": "/ai/grocery/product-g5.jpg",
+      "imageAlt": "Cold-Pressed Orange Juice (1 L)"
+    },
+    {
+      "id": "g6",
+      "name": "Basmati Rice (5 kg)",
+      "slug": "basmati-rice-5kg",
+      "priceMinor": 74000,
+      "currency": "BDT",
+      "category": "Pantry",
+      "stock": 33,
+      "rating": 4.7,
+      "imageUrl": "/ai/grocery/product-g6.jpg",
+      "imageAlt": "Basmati Rice (5 kg)"
+    },
+    {
+      "id": "g7",
+      "name": "Fresh Strawberries (250 g)",
+      "slug": "fresh-strawberries-250g",
+      "priceMinor": 22000,
+      "currency": "BDT",
+      "category": "Produce",
+      "stock": 15,
+      "rating": 4.7,
+      "imageUrl": "/ai/grocery/product-g7.jpg",
+      "imageAlt": "Fresh Strawberries (250 g)"
+    },
+    {
+      "id": "g8",
+      "name": "Hass Avocados (2 pcs)",
+      "slug": "hass-avocados-2",
+      "priceMinor": 28000,
+      "currency": "BDT",
+      "category": "Produce",
+      "stock": 12,
+      "rating": 4.5,
+      "imageUrl": "/ai/grocery/product-g8.jpg",
+      "imageAlt": "Hass Avocados (2 pcs)"
+    }
+  ]
+}
