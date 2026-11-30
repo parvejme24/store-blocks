@@ -9,19 +9,22 @@ type RevealProps = HTMLMotionProps<"div"> & {
   delay?: number;
   /** Vertical distance in px the element travels while fading in. */
   distance?: number;
+  /** Keep above-the-fold content visible and animate without waiting for scroll detection. */
+  immediate?: boolean;
 };
 
 /**
  * Fades and slides a block in once it scrolls into view. Plays only once.
  * Respects reduced motion through MotionProvider.
  */
-export function Reveal({ delay = 0, distance = 24, children, ...rest }: RevealProps) {
+export function Reveal({ delay = 0, distance = 24, immediate = false, children, ...rest }: RevealProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: distance }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{ opacity: immediate ? 1 : 0, y: distance }}
+      animate={immediate ? { opacity: 1, y: 0 } : undefined}
+      whileInView={immediate ? undefined : { opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.6, ease: EASE, delay }}
+      transition={{ duration: immediate ? 0.3 : 0.6, ease: EASE, delay }}
       {...rest}
     >
       {children}
