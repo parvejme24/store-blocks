@@ -1,4 +1,4 @@
-import express, { Express } from "express";
+import express, { Express, Router } from "express";
 import helmet from "helmet";
 import cors from "cors";
 import compression from "compression";
@@ -53,28 +53,20 @@ export async function createApp(): Promise<Express> {
     });
   });
 
-  // Dynamic Module Loader
-  // Read modules list from store.config.json if available
-  const configPath = path.resolve(process.cwd(), "store.config.json");
-  if (fs.existsSync(configPath)) {
+  // Dynamic module loader: mounts every module listed in store.config.json.
+  for (const moduleName of readModuleList()) {
+    const modPath = `./modules/${moduleName}/index.js`;
+    let mod: { router?: Router; basePath?: string };
     try {
-      const config = JSON.parse(fs.readFileSync(configPath, "utf-8"));
-      const modules: string[] = config.modules || [];
-
-      for (const moduleName of modules) {
-        try {
-          const modPath = `./modules/${moduleName}/index.js`;
-          const mod = await import(modPath);
-          if (mod.router && mod.basePath) {
-            app.use(mod.basePath, mod.router);
-            logger.info(`Mounted module '${moduleName}' at ${mod.basePath}`);
-          }
-        } catch (err: any) {
-          logger.warn(`Failed to dynamically load module '${moduleName}': ${err.message}`);
-        }
-      }
-    } catch (err: any) {
-      logger.error(`Error reading store.config.json: ${err.message}`);
+      mod = await import(modPath);
+    } catch (err) {
+      // Fail fast: a module that cannot load (for example a payment gateway with missing
+      // env variables) must stop startup, not silently disappear from the API.
+      throw new Error(`Module '${moduleName}' failed to load: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    if (mod.router && mod.basePath) {
+      app.use(mod.basePath, mod.router);
+      logger.info(`Mounted module '${moduleName}' at ${mod.basePath}`);
     }
   }
 
@@ -85,3 +77,25 @@ export async function createApp(): Promise<Express> {
   return app;
 }
 
+
+/**
+ * Reads the module list from store.config.json. The file lives in the project root;
+ * the backend usually runs from backend/, so both places are checked.
+ */
+function readModuleList(): string[] {
+  const candidates = [
+    path.resolve(process.cwd(), "store.config.json"),
+    path.resolve(process.cwd(), "..", "store.config.json")
+  ];
+  const configPath = candidates.find((candidate) => fs.existsSync(candidate));
+  if (!configPath) {
+    logger.warn("store.config.json not found; no modules mounted");
+    return [];
+  }
+  const config: unknown = JSON.parse(fs.readFileSync(configPath, "utf-8"));
+  const modules = (config as { modules?: unknown }).modules;
+  if (!Array.isArray(modules) || !modules.every((m): m is string => typeof m === "string")) {
+    throw new Error(`${configPath}: "modules" must be an array of module names`);
+  }
+  return modules;
+}
