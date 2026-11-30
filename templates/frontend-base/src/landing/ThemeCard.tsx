@@ -3,18 +3,22 @@
 import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
+import { StoreMark } from "@/components/store/StoreMark";
 import { ThemeThumbnail } from "@/components/store/ThemeThumbnail";
-import type { TokenName } from "@/templates/types";
+import type { DemoBanner, TokenName } from "@/templates/types";
 
 /** Plain data only. Passing the template object would send a function to the client. */
 export type ThemeCardData = {
   id: string;
+  kind?: "store" | "landing";
   name: string;
   tagline: string;
   description: string;
   category: string;
   cliLayout: string;
   thumbnail?: string;
+  logo?: string;
+  hero: DemoBanner;
   tokens: Record<TokenName, string>;
 };
 
@@ -29,12 +33,23 @@ export function ThemeCard({ theme }: { theme: ThemeCardData }) {
       whileHover={{ y: -6 }}
       className="flex h-full flex-col rounded-2xl border border-border bg-card p-3 transition-colors hover:border-primary/40"
     >
-      <ThemeThumbnail name={theme.name} category={theme.category} tokens={theme.tokens} src={theme.thumbnail} />
+      <Link
+        href={`/themes/${theme.id}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Explore ${theme.name}, opens in a new tab`}
+        className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      >
+        <ThemeThumbnail name={theme.name} category={theme.category} tokens={theme.tokens} src={theme.thumbnail} hero={theme.hero} />
+      </Link>
 
       <div className="flex flex-1 flex-col gap-3 p-2 pt-4">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">{theme.category}</p>
-          <h3 className="mt-1 text-lg font-semibold">{theme.name}</h3>
+          <h3 className="mt-1 flex items-center gap-2.5 text-lg font-semibold">
+            {theme.logo && <StoreMark logoUrl={theme.logo} size="h-8 w-8" />}
+            <Link href={`/themes/${theme.id}`} target="_blank" rel="noopener noreferrer" aria-label={`${theme.name}, opens in a new tab`} className="rounded-sm hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{theme.name}</Link>
+          </h3>
           <p className="text-xs text-muted-foreground">{theme.tagline}</p>
         </div>
         <p className="text-sm leading-relaxed text-muted-foreground">{theme.description}</p>
