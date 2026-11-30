@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { Order } from "../../orders/shared/orders.schemas.js";
+import { Order } from "../orders/orders.validation.js";
 
 export class NotificationService {
   private transporter: nodemailer.Transporter | null = null;
