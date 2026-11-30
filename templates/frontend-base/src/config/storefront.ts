@@ -13,3 +13,9 @@ export const ACTIVE_TEMPLATE_ID = "default";
 
 /** Store name used in page titles, Open Graph tags and the sitemap. The CLI sets this to the project name. */
 export const STORE_NAME = "StoreBlocks";
+
+/**
+ * District the store ships from. Checkout addresses in this district use the
+ * "Inside city" delivery zone; the rest of Bangladesh uses "Outside city".
+ */
+export const STORE_HOME_DISTRICT = "Dhaka";
