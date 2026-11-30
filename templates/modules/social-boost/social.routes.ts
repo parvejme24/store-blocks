@@ -1,6 +1,6 @@
 import { Router, Request, Response, NextFunction } from "express";
-import { productRepository } from "../../products/backend/db/mongodb/products.repository.impl.js";
-import { ProductService } from "../../products/backend/products.service.js";
+import { productRepository } from "../products/products.repository.impl.js";
+import { ProductService } from "../products/products.service.js";
 
 export function createSocialRouter(prodRepo = productRepository): Router {
   const router = Router();
