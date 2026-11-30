@@ -1,0 +1,189 @@
+{
+  "announcement": "Official warranty on every product · EMI available on cards",
+  "hero": {
+    "title": "Next-gen tech, at the right price",
+    "subtitle": "Laptops, audio, wearables and accessories with official warranty and fast delivery.",
+    "eyebrow": "Tech fest · up to 40% off",
+    "cta": "Shop deals",
+    "image": "/ai/electronics/hero.jpg"
+  },
+  "sidePromos": [
+    {
+      "title": "Noise-cancelling audio",
+      "subtitle": "From ৳7,900",
+      "eyebrow": "Audio",
+      "image": "/ai/electronics/side-1.jpg"
+    },
+    {
+      "title": "Smart wearables",
+      "subtitle": "Track every step",
+      "eyebrow": "Wearables",
+      "image": "/ai/electronics/side-2.jpg"
+    }
+  ],
+  "categories": [
+    {
+      "title": "Laptops",
+      "image": "/ai/electronics/category-1.jpg"
+    },
+    {
+      "title": "Phones",
+      "image": "/ai/electronics/category-2.jpg"
+    },
+    {
+      "title": "Audio",
+      "image": "/ai/electronics/category-3.jpg"
+    },
+    {
+      "title": "Wearables",
+      "image": "/ai/electronics/category-4.jpg"
+    },
+    {
+      "title": "Cameras",
+      "image": "/ai/electronics/category-5.jpg"
+    },
+    {
+      "title": "Keyboards",
+      "image": "/ai/electronics/category-6.jpg"
+    }
+  ],
+  "promos": [
+    {
+      "title": "Creator setup, sorted",
+      "subtitle": "Cameras, mics and lighting",
+      "eyebrow": "For creators",
+      "cta": "Build your kit",
+      "image": "/ai/electronics/promo-1.jpg"
+    },
+    {
+      "title": "Upgrade your desk",
+      "subtitle": "Monitors, keyboards and docks",
+      "eyebrow": "Workspace",
+      "cta": "Shop workspace",
+      "image": "/ai/electronics/promo-2.jpg"
+    }
+  ],
+  "brands": [
+    "Voltix",
+    "Sonara",
+    "Pixelon",
+    "KeyForge",
+    "Lumen Labs",
+    "Arcwave"
+  ],
+  "testimonials": [
+    {
+      "quote": "Genuine product with official warranty and the price beat every other shop I checked.",
+      "name": "Tanvir H.",
+      "location": "Dhaka"
+    },
+    {
+      "quote": "Spec comparisons made choosing a laptop easy. Delivered next day, sealed box.",
+      "name": "Nadia I.",
+      "location": "Chattogram"
+    },
+    {
+      "quote": "Support helped me pair my earbuds over the phone. Great after-sales service.",
+      "name": "Rakib M.",
+      "location": "Khulna"
+    }
+  ],
+  "products": [
+    {
+      "id": "e1",
+      "name": "Pro 14 Ultrabook",
+      "slug": "pro-14-ultrabook",
+      "priceMinor": 14500000,
+      "currency": "BDT",
+      "category": "Laptops",
+      "stock": 6,
+      "rating": 4.7,
+      "imageUrl": "/ai/electronics/product-e1.jpg",
+      "imageAlt": "Pro 14 Ultrabook"
+    },
+    {
+      "id": "e2",
+      "name": "ANC Wireless Headphones",
+      "slug": "anc-wireless-headphones",
+      "priceMinor": 1850000,
+      "currency": "BDT",
+      "category": "Audio",
+      "stock": 16,
+      "rating": 4.6,
+      "imageUrl": "/ai/electronics/product-e2.jpg",
+      "imageAlt": "ANC Wireless Headphones"
+    },
+    {
+      "id": "e3",
+      "name": "75% Hot-Swap Keyboard",
+      "slug": "75-hot-swap-keyboard",
+      "priceMinor": 680000,
+      "currency": "BDT",
+      "category": "Keyboards",
+      "stock": 9,
+      "rating": 4.8,
+      "imageUrl": "/ai/electronics/product-e3.jpg",
+      "imageAlt": "75% Hot-Swap Keyboard"
+    },
+    {
+      "id": "e4",
+      "name": "27 in 4K IPS Monitor",
+      "slug": "27-4k-ips-monitor",
+      "priceMinor": 3290000,
+      "currency": "BDT",
+      "category": "Laptops",
+      "stock": 0,
+      "rating": 4.5,
+      "imageUrl": "/ai/electronics/product-e4.jpg",
+      "imageAlt": "27 in 4K IPS Monitor"
+    },
+    {
+      "id": "e5",
+      "name": "Compact Wireless Earbuds",
+      "slug": "compact-wireless-earbuds",
+      "priceMinor": 790000,
+      "currency": "BDT",
+      "category": "Audio",
+      "stock": 3,
+      "rating": 4.3,
+      "imageUrl": "/ai/electronics/product-e5.jpg",
+      "imageAlt": "Compact Wireless Earbuds"
+    },
+    {
+      "id": "e6",
+      "name": "Gaming Laptop 16 GB",
+      "slug": "gaming-laptop-16gb",
+      "priceMinor": 16900000,
+      "currency": "BDT",
+      "category": "Laptops",
+      "stock": 2,
+      "rating": 4.4,
+      "imageUrl": "/ai/electronics/product-e6.jpg",
+      "imageAlt": "Gaming Laptop 16 GB"
+    },
+    {
+      "id": "e7",
+      "name": "Smart Fitness Watch",
+      "slug": "smart-fitness-watch",
+      "priceMinor": 1290000,
+      "currency": "BDT",
+      "category": "Wearables",
+      "stock": 12,
+      "rating": 4.6,
+      "imageUrl": "/ai/electronics/product-e7.jpg",
+      "imageAlt": "Smart Fitness Watch"
+    },
+    {
+      "id": "e8",
+      "name": "Mirrorless Camera Kit",
+      "slug": "mirrorless-camera-kit",
+      "priceMinor": 7800000,
+      "currency": "BDT",
+      "category": "Cameras",
+      "stock": 4,
+      "rating": 4.8,
+      "imageUrl": "/ai/electronics/product-e8.jpg",
+      "imageAlt": "Mirrorless Camera Kit"
+    }
+  ]
+}
