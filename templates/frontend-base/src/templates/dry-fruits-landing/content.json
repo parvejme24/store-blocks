@@ -1,0 +1,133 @@
+{
+  "locale": "en",
+  "layout": "showcase",
+  "eyebrow": "Nutmeadow · Gift box",
+  "title": "A gift box for every celebration.",
+  "intro": "One 750 g box of nuts, dates and dried fruit. Choose your quantity and check out in a minute.",
+  "image": "/ai/landing/dry-fruits-landing-hero.jpg",
+  "imageAlt": "Orchard Gift Box · 750 g",
+  "cta": "Choose your box",
+  "storyEyebrow": "Made for sharing",
+  "storyTitle": "For Eid, weddings and family visits.",
+  "story": "A ready-made box for guests, gifts or your own table. This page focuses on a single 750 g gift box so choosing is simple.",
+  "storyImage": "/ai/dry-fruits/hero.jpg",
+  "storyImageAlt": "Good things come in handfuls",
+  "features": [
+    {
+      "title": "One clear choice",
+      "body": "A 750 g gift box, with the price shown before you order."
+    },
+    {
+      "title": "Ready to give",
+      "body": "Bring it to a celebration or keep it for guests at home."
+    },
+    {
+      "title": "Order what you need",
+      "body": "Choose one box or increase the quantity for several gifts."
+    }
+  ],
+  "faqTitle": "A few things you might ask",
+  "faqs": [
+    {
+      "question": "What is included?",
+      "answer": "Each unit is one Orchard Gift Box · 750 g. Increase the quantity to order more."
+    },
+    {
+      "question": "Is delivery included in this price?",
+      "answer": "The displayed price is for the product. Delivery charges and the final total are shown at checkout."
+    },
+    {
+      "question": "How do I place my order?",
+      "answer": "Choose your quantity and select Continue to checkout, then enter your delivery details and select a payment method."
+    },
+    {
+      "question": "Will clicking Continue to checkout charge me?",
+      "answer": "No. You will first enter your delivery details, review the total and select an available payment method. This page does not take a payment."
+    },
+    {
+      "question": "Can I review my cart before ordering?",
+      "answer": "Yes. Select Add to cart and then View cart, or use the bag icon in the header. You can check quantities and remove items before continuing."
+    },
+    {
+      "question": "Do I need an account to track my order?",
+      "answer": "No. Use Track order in the footer and enter your order ID or order number to view the latest status."
+    },
+    {
+      "question": "How can I ask a question before ordering?",
+      "answer": "Use the phone number or email address in the footer to contact the store about products, delivery or an existing order."
+    }
+  ],
+  "offer": {
+    "title": "Orchard Gift Box · 750 g",
+    "description": "Choose your quantity and add your box to the cart before checkout.",
+    "total": "Product total",
+    "quantity": "Quantity",
+    "buy": "Continue to checkout",
+    "add": "Add to cart",
+    "remove": "Remove from cart",
+    "inCart": "In your cart",
+    "unitPrice": "per box",
+    "removed": "Removed from your cart.",
+    "emptyCart": "Add your box to the cart to continue to checkout.",
+    "added": "Added to your cart.",
+    "viewCart": "View cart",
+    "delivery": "Delivery is calculated at checkout. No payment is taken on this page.",
+    "unavailable": "Currently out of stock",
+    "error": "We couldn’t add every item. Please check your cart and try again.",
+    "busy": "Adding your selection…"
+  },
+  "reviews": {
+    "eyebrow": "Reviews & stories",
+    "title": "A place for your customers’ stories.",
+    "intro": "Sample review layouts. Replace these examples with genuine customer feedback and video clips.",
+    "textTitle": "Written reviews",
+    "videoTitle": "Video reviews",
+    "sampleLabel": "Sample review",
+    "videoPlaceholder": "Customer video coming soon",
+    "playLabel": "Watch review",
+    "videoError": "Video is unavailable",
+    "previousLabel": "Previous reviews",
+    "nextLabel": "Next reviews",
+    "text": [
+      {
+        "id": "dry-fruits-text-1",
+        "author": "Sample customer 01",
+        "quote": "Ordering took a minute and the box arrived as described.",
+        "rating": 5,
+        "sample": true
+      },
+      {
+        "id": "dry-fruits-text-2",
+        "author": "Sample customer 02",
+        "quote": "Clear price, simple checkout and no surprises at delivery.",
+        "rating": 4,
+        "sample": true
+      },
+      {
+        "id": "dry-fruits-text-3",
+        "author": "Sample customer 03",
+        "quote": "The quantity selector made it easy to order a couple for the family.",
+        "rating": 5,
+        "sample": true
+      }
+    ],
+    "videos": [
+      {
+        "id": "dry-fruits-video-1",
+        "author": "Customer story 01",
+        "title": "First look at the box",
+        "poster": "/ai/landing/dry-fruits-landing-hero.jpg",
+        "url": "",
+        "sample": true
+      },
+      {
+        "id": "dry-fruits-video-2",
+        "author": "Customer story 02",
+        "title": "Unboxing and first impressions",
+        "poster": "/ai/dry-fruits/promo-1.jpg",
+        "url": "",
+        "sample": true
+      }
+    ]
+  }
+}
