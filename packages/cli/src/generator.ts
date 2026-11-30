@@ -11,8 +11,21 @@ const TEMPLATE_FOR_LAYOUT: Record<Layout, string> = {
   cosmetics: "cosmetics",
   medicine: "medicine",
   organic: "organic",
+  honey: "honey",
+  "khejur-gur": "khejur-gur",
+  "dry-fruits": "dry-fruits",
+  "honey-landing": "honey-landing",
+  "gur-bundle": "gur-bundle",
+  "fashion-landing": "fashion-landing",
+  "grocery-landing": "grocery-landing",
+  "cosmetics-landing": "cosmetics-landing",
+  "medicine-landing": "medicine-landing",
+  "organic-landing": "organic-landing",
+  "dry-fruits-landing": "dry-fruits-landing",
+  "electronics-landing": "electronics-landing",
+  "general-landing": "general-landing",
   general: "default",
-  landing: "default"
+  landing: "honey-landing"
 };
 
 export async function generateProject(
@@ -29,14 +42,7 @@ export async function generateProject(
     throw new Error(`Target directory '${targetDir}' is not empty. Please choose an empty folder.`);
   }
 
-  // 2. Copy shared base
-  const sharedSrc = path.join(templatesDir, "shared-base");
-  const sharedDest = path.join(targetDir, "shared");
-  if (await fs.pathExists(sharedSrc)) {
-    await fs.copy(sharedSrc, sharedDest);
-  }
-
-  // 3. Copy backend base
+  // 2. Copy backend base (includes src/shared: common errors, types, validators, contracts)
   const backendSrc = path.join(templatesDir, "backend-base");
   const backendDest = path.join(targetDir, "backend");
   await fs.copy(backendSrc, backendDest);
@@ -69,7 +75,6 @@ export async function generateProject(
   // Configure database variant inside backend/src/db
   const chosenDb = choices.database;
   const dbDir = path.join(backendDest, "src", "db");
-  const chosenDbDir = path.join(dbDir, chosenDb);
   const otherDb = chosenDb === "mongodb" ? "postgresql" : "mongodb";
   const otherDbDir = path.join(dbDir, otherDb);
 
@@ -88,96 +93,84 @@ export async function generateProject(
     `export * from "./${chosenDb}/unit-of-work.js";\n`
   );
 
-  // 4. Copy selected modules
+  // 4. Copy selected modules as flat folders: backend/src/modules/<name>/<name>.*.ts
+  //    Template-only files (module.json, README.md) stay in the CLI. The chosen database
+  //    variant is copied next to the other files; frontend parts go to frontend/src/modules.
   const targetModulesDir = path.join(backendDest, "src", "modules");
   await fs.ensureDir(targetModulesDir);
-
   const modulesTemplatesDir = path.join(templatesDir, "modules");
 
-  // Modules list for store.config.json (modules with routes)
+  // Modules with routes, in mount order, for store.config.json
   const routableModules: string[] = [];
+  const storageAdapters: string[] = [];
+  const paymentAdapters: string[] = [];
 
   for (const modName of allModules) {
-    // Check if it is storage adapter or payment adapter
     if (modName.startsWith("storage-")) {
-      const adapterType = modName.replace("storage-", "");
-      const adapterSrc = path.join(modulesTemplatesDir, "storage", adapterType);
-      const adapterDest = path.join(targetModulesDir, "storage", adapterType);
-      if (await fs.pathExists(adapterSrc)) {
-        await fs.copy(adapterSrc, adapterDest);
-      }
+      storageAdapters.push(modName.replace("storage-", ""));
       continue;
     }
-
     if (modName.startsWith("payment-")) {
-      const adapterType = modName.replace("payment-", "");
-      const adapterSrc = path.join(modulesTemplatesDir, "payments", adapterType);
-      const adapterDest = path.join(targetModulesDir, "payments", adapterType);
-      if (await fs.pathExists(adapterSrc)) {
-        await fs.copy(adapterSrc, adapterDest);
-      }
+      paymentAdapters.push(modName.replace("payment-", ""));
       continue;
     }
 
-    // Feature / core modules
     const modSrc = path.join(modulesTemplatesDir, modName);
+    if (!(await fs.pathExists(modSrc))) continue;
     const modDest = path.join(targetModulesDir, modName);
 
-    if (await fs.pathExists(modSrc)) {
-      await fs.copy(modSrc, modDest);
+    await copyModuleSources(modSrc, modDest);
 
-      // Handle variant resolution for this module
-      const manifestPath = path.join(modDest, "module.json");
-      if (await fs.pathExists(manifestPath)) {
-        const manifest = await fs.readJson(manifestPath);
+    const manifestPath = path.join(modSrc, "module.json");
+    const manifest = (await fs.pathExists(manifestPath)) ? await fs.readJson(manifestPath) : {};
 
-        if (manifest.backend?.basePath) {
-          routableModules.push(modName);
-        }
+    const variant = manifest.variants?.db?.[chosenDb];
+    if (variant?.path) {
+      await copyModuleSources(path.join(modSrc, variant.path), modDest);
+    }
 
-        if (manifest.variants?.db) {
-          const variantConfig = manifest.variants.db[chosenDb];
-          if (variantConfig) {
-            const variantPath = path.join(modDest, variantConfig.path);
-            const backendDir = path.join(modDest, "backend");
+    const moduleFrontendSrc = path.join(modSrc, "frontend");
+    if ((await fs.pathExists(moduleFrontendSrc)) && (await fs.pathExists(frontendDest))) {
+      await fs.copy(moduleFrontendSrc, path.join(frontendDest, "src", "modules", modName));
+    }
 
-            // Copy variant files up to backend/
-            if (await fs.pathExists(variantPath)) {
-              await fs.copy(variantPath, backendDir);
-            }
-
-            // Remove variant db folder
-            const dbVariantDir = path.join(backendDir, "db");
-            if (await fs.pathExists(dbVariantDir)) {
-              await fs.remove(dbVariantDir);
-            }
-          }
-        }
-
-        // Move frontend module parts to frontend/src/modules/
-        const moduleFrontendSrc = path.join(modDest, "frontend");
-        if (await fs.pathExists(moduleFrontendSrc)) {
-          const targetFrontendModuleDir = path.join(frontendDest, "src", "modules", modName);
-          await fs.copy(moduleFrontendSrc, targetFrontendModuleDir);
-          await fs.remove(moduleFrontendSrc);
-        }
-      }
+    if (manifest.backend?.basePath) {
+      routableModules.push(modName);
     }
   }
 
-  // Copy storage core & payment core
-  const storageCoreSrc = path.join(modulesTemplatesDir, "storage", "core");
-  const storageCoreDest = path.join(targetModulesDir, "storage", "core");
-  if (await fs.pathExists(storageCoreSrc)) {
-    await fs.copy(storageCoreSrc, storageCoreDest);
-    routableModules.push("storage/core");
+  // Storage is always installed; payments only when orders are.
+  await copyAdapterModule("storage", storageAdapters, "registerStorageAdapter", "storage.registry.js");
+  routableModules.push("storage");
+  if (allModules.includes("orders")) {
+    await copyAdapterModule("payments", paymentAdapters, "registerPaymentAdapter", "payments.registry.js");
+    routableModules.push("payments");
   }
 
-  const paymentsCoreSrc = path.join(modulesTemplatesDir, "payments", "core");
-  const paymentsCoreDest = path.join(targetModulesDir, "payments", "core");
-  if (await fs.pathExists(paymentsCoreSrc)) {
-    await fs.copy(paymentsCoreSrc, paymentsCoreDest);
-    routableModules.push("payments/core");
+  /** Copies modules/<name>/ core files plus the chosen adapters into adapters/, and writes adapters/index.ts. */
+  async function copyAdapterModule(
+    name: string,
+    adapters: string[],
+    registerFn: string,
+    registryFile: string
+  ): Promise<void> {
+    const src = path.join(modulesTemplatesDir, name);
+    const dest = path.join(targetModulesDir, name);
+    await copyModuleSources(src, dest);
+    const adaptersDest = path.join(dest, "adapters");
+    await fs.ensureDir(adaptersDest);
+    const lines = [
+      "// Generated by create-storeblocks: the adapters chosen at setup.",
+      `import { ${registerFn} } from "../${registryFile}";`
+    ];
+    const registrations: string[] = [];
+    for (const adapter of adapters) {
+      await copyModuleSources(path.join(src, "adapters", adapter), adaptersDest);
+      const id = `${toCamel(adapter)}Adapter`;
+      lines.push(`import { ${id} } from "./${adapter}.adapter.js";`);
+      registrations.push(`${registerFn}(${id});`);
+    }
+    await fs.writeFile(path.join(adaptersDest, "index.ts"), [...lines, "", ...registrations, ""].join("\n"));
   }
 
   // 5. Write store.config.json
@@ -210,6 +203,9 @@ export async function generateProject(
         "",
         "/** Template id for the shop home. See src/templates/registry.ts. */",
         `export const ACTIVE_TEMPLATE_ID = "${TEMPLATE_FOR_LAYOUT[choices.layout]}";`,
+        "",
+        "/** District the store ships from: addresses here use the \"Inside city\" delivery zone. */",
+        `export const STORE_HOME_DISTRICT = "Dhaka";`,
         ""
       ].join("\n")
     );
@@ -218,6 +214,7 @@ export async function generateProject(
   // 6. Generate .env.example
   let envExampleContent = `# StoreBlocks Environment Variables for ${choices.projectName}\n\n`;
   envExampleContent += `NODE_ENV=development\nPORT=4000\nFRONTEND_URL=http://localhost:3000\n`;
+  envExampleContent += `# Public URL of the API. Payment gateways redirect customers and send notifications here.\nAPI_URL=http://localhost:4000\n`;
   envExampleContent += `JWT_ACCESS_SECRET=replace_with_super_secret_key_at_least_16_chars\n`;
   envExampleContent += `JWT_REFRESH_SECRET=replace_with_super_refresh_key_at_least_16_chars\n\n`;
 
@@ -278,7 +275,7 @@ export async function generateProject(
     name: choices.projectName,
     version: "0.1.0",
     private: true,
-    workspaces: ["backend", "frontend", "shared"],
+    workspaces: ["backend", "frontend"],
     scripts: {
       dev: "npm run dev --workspaces --if-present",
       build: "npm run build --workspaces --if-present",
@@ -332,6 +329,19 @@ const LAYOUT_LABELS: Record<Layout, string> = {
   cosmetics: "Beauty & cosmetics",
   medicine: "Medicine & pharmacy",
   organic: "Organic & natural food",
+  honey: "Honey & bee products",
+  "khejur-gur": "Bengali date-palm jaggery",
+  "dry-fruits": "Dry fruits, nuts & dates",
+  "honey-landing": "Single-product honey landing page",
+  "gur-bundle": "Two-product Bangla landing page",
+  "fashion-landing": "Single-product fashion landing page",
+  "grocery-landing": "Single-product grocery landing page",
+  "cosmetics-landing": "Single-product beauty landing page",
+  "medicine-landing": "Single-product pharmacy landing page",
+  "organic-landing": "Single-product organic food landing page",
+  "dry-fruits-landing": "Single-product dry fruits landing page",
+  "electronics-landing": "Single-product electronics landing page",
+  "general-landing": "Single-product general store landing page",
   general: "General store",
   landing: "Single-product landing"
 };
@@ -462,7 +472,6 @@ ${list(info.modules)}
 ${info.projectName}/
 ├── backend/        API server (Express, ${databaseLabel})
 ├── frontend/       Storefront and admin dashboard (Next.js)
-├── shared/         Types shared by backend and frontend
 ├── docker-compose.yml Containerized database configuration
 ├── store.config.json  Store configuration descriptor
 ├── .env.example    Environment variable template
@@ -556,4 +565,21 @@ A new store has no products. Add your first product in the admin dashboard, and 
 
 See the StoreBlocks documentation at \`/docs\` in the storefront, or the \`docs/\` folder of the StoreBlocks repository.
 `;
+}
+
+/** Template-only files that are never copied into a generated module folder. */
+const TEMPLATE_ONLY = new Set(["module.json", "README.md", ".DS_Store"]);
+
+/** Copies the top-level source files of a template folder (no subfolders) into dest. */
+async function copyModuleSources(src: string, dest: string): Promise<void> {
+  if (!(await fs.pathExists(src))) return;
+  await fs.ensureDir(dest);
+  for (const entry of await fs.readdir(src, { withFileTypes: true })) {
+    if (!entry.isFile() || TEMPLATE_ONLY.has(entry.name)) continue;
+    await fs.copy(path.join(src, entry.name), path.join(dest, entry.name));
+  }
+}
+
+function toCamel(value: string): string {
+  return value.replace(/[-_](\w)/g, (_m, c: string) => c.toUpperCase());
 }
