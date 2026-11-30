@@ -1,3 +1,4 @@
+const postgresConnectionModule = "../db/postgresql/connection.js";
 import { connectDatabase, disconnectDatabase } from "../db/connection.js";
 import { logger } from "../utils/logger.js";
 import mongoose from "mongoose";
@@ -149,7 +150,7 @@ async function seedMongo() {
     },
     { timestamps: true }
   );
-  const CategoryModel = mongoose.models.Category || mongoose.model("Category", CategorySchema);
+  const CategoryModel: mongoose.Model<any> = mongoose.models.Category || mongoose.model("Category", CategorySchema);
 
   // Product Model
   const ProductSchema = new mongoose.Schema(
@@ -167,7 +168,7 @@ async function seedMongo() {
     },
     { timestamps: true }
   );
-  const ProductModel = mongoose.models.Product || mongoose.model("Product", ProductSchema);
+  const ProductModel: mongoose.Model<any> = mongoose.models.Product || mongoose.model("Product", ProductSchema);
 
   // Settings Model
   const SettingsSchema = new mongoose.Schema(
@@ -182,7 +183,7 @@ async function seedMongo() {
     },
     { timestamps: true }
   );
-  const SettingsModel = mongoose.models.Settings || mongoose.model("Settings", SettingsSchema);
+  const SettingsModel: mongoose.Model<any> = mongoose.models.Settings || mongoose.model("Settings", SettingsSchema);
 
   // 1. Seed Categories
   const categoryIdMap = new Map<string, string>();
@@ -243,7 +244,7 @@ async function seedMongo() {
 
 async function seedPostgres() {
   logger.info("Seeding PostgreSQL demo catalog and settings...");
-  const { pool } = await import("../db/postgresql/connection.js");
+  const { pool } = await import(postgresConnectionModule);
   if (!pool) throw new Error("PostgreSQL pool connection not established.");
 
   // 1. Seed Categories
