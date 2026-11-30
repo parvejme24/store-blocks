@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { AppError, ErrorCodes } from "../../../shared/src/index.js";
+import { AppError, ErrorCodes } from "../shared/index.js";
 import { logger } from "../utils/logger.js";
 
 export function errorHandler(

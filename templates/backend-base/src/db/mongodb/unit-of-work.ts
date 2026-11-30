@@ -1,5 +1,5 @@
 import mongoose, { ClientSession } from "mongoose";
-import { UnitOfWork } from "../../../../shared/src/index.js";
+import { UnitOfWork } from "../../shared/index.js";
 
 export class MongoUnitOfWork implements UnitOfWork {
   async run<T>(fn: (session: unknown) => Promise<T>): Promise<T> {

@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { AnyZodObject, ZodError } from "zod";
-import { AppError, ErrorCodes } from "../../../shared/src/index.js";
+import { AppError, ErrorCodes } from "../shared/index.js";
 
 interface ValidationSchemas {
   body?: AnyZodObject;
@@ -15,7 +15,7 @@ export function validate(schemas: ValidationSchemas) {
         req.body = await schemas.body.parseAsync(req.body);
       }
       if (schemas.query) {
-        req.query = (await schemas.query.parseAsync(req.query)) as any;
+        Object.defineProperty(req, "query", { value: await schemas.query.parseAsync(req.query), writable: true, configurable: true, enumerable: true });
       }
       if (schemas.params) {
         req.params = (await schemas.params.parseAsync(req.params)) as any;
