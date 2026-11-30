@@ -136,17 +136,17 @@ export function GroceryLayout({ products = [] }: { products?: GroceryProduct[] }
                         <Plus className="h-3 w-3" /> Add
                       </button>
                     ) : (
-                      <div className="flex items-center rounded-md border border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-xs">
+                      <div className="flex items-center rounded-md border border-emerald-600 bg-emerald-50 text-xs">
                         <button
                           onClick={() => updateQuantity(p.id, -1)}
-                          className="px-1.5 py-0.5 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100"
+                          className="px-1.5 py-0.5 text-emerald-700 hover:bg-emerald-100"
                         >
                           <Minus className="h-3 w-3" />
                         </button>
-                        <span className="px-2 font-bold text-emerald-800 dark:text-emerald-200">{qty}</span>
+                        <span className="px-2 font-bold text-emerald-800">{qty}</span>
                         <button
                           onClick={() => updateQuantity(p.id, 1)}
-                          className="px-1.5 py-0.5 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100"
+                          className="px-1.5 py-0.5 text-emerald-700 hover:bg-emerald-100"
                         >
                           <Plus className="h-3 w-3" />
                         </button>

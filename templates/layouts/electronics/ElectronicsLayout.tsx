@@ -30,7 +30,7 @@ export function ElectronicsLayout({ products = [] }: { products?: ElectronicsPro
   return (
     <div className="space-y-12">
       {/* Electronics Hero with Tech Badge */}
-      <section className="rounded-2xl border bg-gradient-to-r from-zinc-900 via-zinc-800 to-zinc-900 p-8 md:p-14 text-white shadow-lg">
+      <section className="rounded-2xl border bg-gradient-to-r from-sky-50 via-white to-blue-50 p-8 md:p-14 text-zinc-900 shadow-sm">
         <div className="max-w-3xl space-y-4">
           <div className="inline-flex items-center gap-2 rounded-lg bg-blue-500/20 px-3 py-1 text-xs font-mono text-blue-400 border border-blue-500/30">
             <Cpu className="h-3.5 w-3.5" />
@@ -39,7 +39,7 @@ export function ElectronicsLayout({ products = [] }: { products?: ElectronicsPro
           <h1 className="text-3xl md:text-5xl font-black tracking-tight">
             High-Performance Tech & Components
           </h1>
-          <p className="text-zinc-300 text-sm md:text-base leading-relaxed">
+          <p className="text-zinc-600 text-sm md:text-base leading-relaxed">
             Direct-sourced laptops, processors, peripherals, and developer hardware with verified manufacturer warranties and rapid dispatch.
           </p>
           <div className="flex flex-wrap gap-4 pt-4">
@@ -121,7 +121,7 @@ export function ElectronicsLayout({ products = [] }: { products?: ElectronicsPro
                           {(p.priceMinor / 100).toLocaleString()} {p.currency}
                         </span>
                         {p.warranty && (
-                          <span className="rounded bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
+                          <span className="rounded bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold text-blue-600">
                             {p.warranty}
                           </span>
                         )}
@@ -146,7 +146,7 @@ export function ElectronicsLayout({ products = [] }: { products?: ElectronicsPro
                       onClick={() => toggleCompare(p.id)}
                       className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded border transition ${
                         isCompared
-                          ? "bg-blue-50 border-blue-300 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
+                          ? "bg-blue-50 border-blue-300 text-blue-700"
                           : "text-muted-foreground hover:bg-muted"
                       }`}
                     >
