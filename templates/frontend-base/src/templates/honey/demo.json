@@ -1,0 +1,129 @@
+{
+  "locale": "en",
+  "announcement": "Honey jars, honeycomb & thoughtful gifts",
+  "hero": {
+    "title": "A little golden goodness, every day",
+    "subtitle": "Explore floral honey, honeycomb and thoughtful gift sets for your breakfast table.",
+    "eyebrow": "From hive to home",
+    "cta": "Shop the honey collection",
+    "image": "/ai/honey/hero.jpg"
+  },
+  "sidePromos": [
+    {
+      "title": "Forest honey",
+      "subtitle": "Find your everyday favourite",
+      "cta": "Shop the honey collection",
+      "image": "/ai/honey/side-1.jpg"
+    },
+    {
+      "title": "Gift sets",
+      "subtitle": "Thoughtful treats to share",
+      "cta": "Explore the collection",
+      "image": "/ai/honey/side-2.jpg"
+    }
+  ],
+  "categories": [
+    {
+      "title": "Forest honey",
+      "image": "/ai/honey/category-1.jpg"
+    },
+    {
+      "title": "Mustard honey",
+      "image": "/ai/honey/category-2.jpg"
+    },
+    {
+      "title": "Litchi honey",
+      "image": "/ai/honey/category-3.jpg"
+    },
+    {
+      "title": "Honeycomb",
+      "image": "/ai/honey/category-4.jpg"
+    },
+    {
+      "title": "Gift sets",
+      "image": "/ai/honey/category-5.jpg"
+    },
+    {
+      "title": "Family jars",
+      "image": "/ai/honey/category-6.jpg"
+    }
+  ],
+  "promos": [
+    {
+      "title": "Make breakfast a little sweeter",
+      "subtitle": "Everyday favourites for your table",
+      "cta": "Shop the honey collection",
+      "image": "/ai/honey/promo-1.jpg"
+    }
+  ],
+  "brands": [],
+  "testimonials": [],
+  "products": [
+    {
+      "id": "honey-1",
+      "name": "Forest Honey · 500 g",
+      "slug": "honey-1",
+      "priceMinor": 85000,
+      "currency": "BDT",
+      "category": "Forest honey",
+      "stock": 24,
+      "imageUrl": "/ai/honey/product-honey-1.jpg",
+      "imageAlt": "Forest Honey · 500 g"
+    },
+    {
+      "id": "honey-2",
+      "name": "Mustard Flower Honey · 500 g",
+      "slug": "honey-2",
+      "priceMinor": 65000,
+      "currency": "BDT",
+      "category": "Mustard honey",
+      "stock": 18,
+      "imageUrl": "/ai/honey/product-honey-2.jpg",
+      "imageAlt": "Mustard Flower Honey · 500 g"
+    },
+    {
+      "id": "honey-3",
+      "name": "Litchi Blossom Honey · 500 g",
+      "slug": "honey-3",
+      "priceMinor": 78000,
+      "currency": "BDT",
+      "category": "Litchi honey",
+      "stock": 15,
+      "imageUrl": "/ai/honey/product-honey-3.jpg",
+      "imageAlt": "Litchi Blossom Honey · 500 g"
+    },
+    {
+      "id": "honey-4",
+      "name": "Natural Honeycomb · 250 g",
+      "slug": "honey-4",
+      "priceMinor": 95000,
+      "currency": "BDT",
+      "category": "Honeycomb",
+      "stock": 12,
+      "imageUrl": "/ai/honey/product-honey-4.jpg",
+      "imageAlt": "Natural Honeycomb · 250 g"
+    },
+    {
+      "id": "honey-5",
+      "name": "Honey Tasting Gift Set",
+      "slug": "honey-5",
+      "priceMinor": 145000,
+      "currency": "BDT",
+      "category": "Gift sets",
+      "stock": 8,
+      "imageUrl": "/ai/honey/product-honey-5.jpg",
+      "imageAlt": "Honey Tasting Gift Set"
+    },
+    {
+      "id": "honey-6",
+      "name": "Family Honey Jar · 1 kg",
+      "slug": "honey-6",
+      "priceMinor": 150000,
+      "currency": "BDT",
+      "category": "Family jars",
+      "stock": 20,
+      "imageUrl": "/ai/honey/product-honey-6.jpg",
+      "imageAlt": "Family Honey Jar · 1 kg"
+    }
+  ]
+}
