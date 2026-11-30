@@ -15,6 +15,7 @@ export async function runInteractivePrompts(defaultName?: string): Promise<UserC
       if (!/^[a-z0-9-_]+$/i.test(value.trim())) {
         return "Project name can only contain letters, numbers, hyphens, and underscores.";
       }
+      return undefined;
     }
   });
 
@@ -92,8 +93,21 @@ export async function runInteractivePrompts(defaultName?: string): Promise<UserC
       { value: "cosmetics", label: "Beauty & Skincare", hint: "Concern-based shopping, bestsellers, routines" },
       { value: "medicine", label: "Medicine & Pharmacy", hint: "Health-need categories, search, prescription band" },
       { value: "organic", label: "Organic & Natural Food", hint: "Farm-origin hero, pantry categories, story band" },
+      { value: "honey", label: "Honey & Bee Products", hint: "Amber palette, honey varieties and gift sets" },
+      { value: "khejur-gur", label: "Date-Palm Jaggery (Bangla)", hint: "Bengali content, patali and seasonal pantry" },
+      { value: "dry-fruits", label: "Dry Fruits, Nuts & Dates", hint: "Orchard palette, snack collections and gift boxes" },
       { value: "general", label: "General Store", hint: "Bold hero and clean product grid for any catalogue" },
-      { value: "landing", label: "Single-Product Landing", hint: "High-conversion sales funnel" }
+      { value: "honey-landing", label: "Single-Product Honey Landing", hint: "Product story, quantity and checkout" },
+      { value: "gur-bundle", label: "Two-Product Bangla Landing", hint: "Two jaggery products, independent quantities and checkout" },
+      { value: "fashion-landing", label: "Fashion Landing", hint: "Linen shirt story, quantity and checkout" },
+      { value: "grocery-landing", label: "Grocery Landing", hint: "Basmati rice story, quantity and checkout" },
+      { value: "cosmetics-landing", label: "Beauty Landing", hint: "Serum story, quantity and checkout" },
+      { value: "medicine-landing", label: "Pharmacy Landing", hint: "First aid kit story, quantity and checkout" },
+      { value: "organic-landing", label: "Organic Food Landing", hint: "Mustard oil story, quantity and checkout" },
+      { value: "dry-fruits-landing", label: "Dry Fruits Landing", hint: "Gift box story, quantity and checkout" },
+      { value: "electronics-landing", label: "Electronics Landing", hint: "Headphones story, quantity and checkout" },
+      { value: "general-landing", label: "General Store Landing", hint: "Backpack story, quantity and checkout" },
+      { value: "landing", label: "Single-Product Landing", hint: "Focused honey product landing page" }
     ]
   });
 
