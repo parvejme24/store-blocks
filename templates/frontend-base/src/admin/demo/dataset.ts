@@ -171,6 +171,10 @@ export type DemoSettings = {
   defaultMetaDescription: string;
   facebook: string;
   instagram: string;
+  metaPixelEnabled: boolean;
+  metaPixelId: string;
+  metaCapiToken: string;
+  metaTestEventCode: string;
 };
 
 export type DemoDataset = {
@@ -547,7 +551,11 @@ export function buildDemoDataset(template: StoreTemplate): DemoDataset {
       defaultMetaTitle: `${storeName} | Shop online`,
       defaultMetaDescription: `Shop ${storeName.toLowerCase()} online with fast delivery and easy returns.`,
       facebook: "",
-      instagram: ""
+      instagram: "",
+      metaPixelEnabled: false,
+      metaPixelId: "",
+      metaCapiToken: "",
+      metaTestEventCode: ""
     }
   };
 }

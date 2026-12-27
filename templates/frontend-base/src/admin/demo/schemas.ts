@@ -221,7 +221,15 @@ export const settingsSchema = z.object({
   defaultMetaTitle: z.string().max(70, "Keep the default title to 70 characters or fewer."),
   defaultMetaDescription: z.string().max(160, "Keep the default description to 160 characters or fewer."),
   facebook: z.string().refine((v) => v.trim() === "" || /^https?:\/\//.test(v.trim()), "Start with https://."),
-  instagram: z.string().refine((v) => v.trim() === "" || /^https?:\/\//.test(v.trim()), "Start with https://.")
+  instagram: z.string().refine((v) => v.trim() === "" || /^https?:\/\//.test(v.trim()), "Start with https://."),
+  metaPixelEnabled: z.boolean(),
+  metaPixelId: z.string().trim().refine((v) => v === "" || /^\d{10,20}$/.test(v), "Enter a valid numeric Pixel ID (10–20 digits)."),
+  metaCapiToken: z.string().trim().max(500),
+  metaTestEventCode: z.string().trim().max(40)
+}).superRefine((v, ctx) => {
+  if (v.metaPixelEnabled && !v.metaPixelId) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["metaPixelId"], message: "Enter your Meta Pixel ID before enabling tracking." });
+  }
 });
 
 /* ---------- Form hook ---------- */

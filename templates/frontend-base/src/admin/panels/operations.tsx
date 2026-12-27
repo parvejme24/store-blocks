@@ -5,7 +5,7 @@ import { AlertTriangle, Bell, Mail, Plus, Save, Truck } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import { fromMinor, newId, settingsSchema, toMinor, useEntityForm, zoneSchema } from "../demo/schemas";
 import type { DemoDataset, DemoSettings, DemoUpdate, DemoZone, MediaImage } from "../demo/dataset";
-import { BUTTON, ConfirmDialog, EmptyState, Field, INPUT, Panel, RowActions, Sheet, SheetFooter, Table, Td, TEXTAREA, Tr } from "../ui/primitives";
+import { BUTTON, ConfirmDialog, EmptyState, Field, INPUT, Panel, Pill, RowActions, Sheet, SheetFooter, Table, Td, TEXTAREA, Toggle, Tr } from "../ui/primitives";
 import { ImageUploader } from "../ui/media";
 import { ShippingAreasPanel } from "./shipping-areas";
 
@@ -168,7 +168,11 @@ function SettingsForm({ data, update }: { data: DemoDataset; update: DemoUpdate 
       defaultMetaTitle: settings.defaultMetaTitle,
       defaultMetaDescription: settings.defaultMetaDescription,
       facebook: settings.facebook,
-      instagram: settings.instagram
+      instagram: settings.instagram,
+      metaPixelEnabled: settings.metaPixelEnabled,
+      metaPixelId: settings.metaPixelId,
+      metaCapiToken: settings.metaCapiToken,
+      metaTestEventCode: settings.metaTestEventCode
     },
     settingsSchema
   );
@@ -238,6 +242,71 @@ function SettingsForm({ data, update }: { data: DemoDataset; update: DemoUpdate 
           <Field label="Instagram" error={errors.instagram}>
             <input value={values.instagram} onChange={(e) => set("instagram", e.target.value)} placeholder="https://instagram.com/…" className={INPUT} aria-invalid={!!errors.instagram} />
           </Field>
+        </div>
+      </Panel>
+
+      <Panel
+        title="Facebook / Meta Pixel (Optional)"
+        description="Track storefront views, cart activity, and purchases in Meta Events Manager. Leave disabled if you do not use Meta Ads."
+        action={
+          <Pill tone={values.metaPixelEnabled && values.metaPixelId ? "good" : "neutral"}>
+            {values.metaPixelEnabled && values.metaPixelId ? "Active" : "Disabled"}
+          </Pill>
+        }
+      >
+        <Toggle
+          label="Enable Meta Pixel tracking"
+          description="Loads the Facebook Pixel script on storefront pages only when enabled with a valid Pixel ID."
+          checked={values.metaPixelEnabled}
+          onChange={(v) => set("metaPixelEnabled", v)}
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Meta Pixel ID" error={errors.metaPixelId} hint="Optional · 10–20 digits">
+            <input
+              value={values.metaPixelId}
+              onChange={(e) => set("metaPixelId", e.target.value)}
+              placeholder="e.g. 123456789012345"
+              className={`${INPUT} font-mono`}
+              inputMode="numeric"
+              aria-invalid={!!errors.metaPixelId}
+            />
+          </Field>
+          <Field label="Test event code" error={errors.metaTestEventCode} hint="Optional · for debugging">
+            <input
+              value={values.metaTestEventCode}
+              onChange={(e) => set("metaTestEventCode", e.target.value)}
+              placeholder="e.g. TEST12345"
+              className={`${INPUT} font-mono`}
+            />
+          </Field>
+          <Field
+            label="Conversions API access token"
+            error={errors.metaCapiToken}
+            hint="Optional · server-side events"
+            className="sm:col-span-2"
+          >
+            <input
+              type="password"
+              value={values.metaCapiToken}
+              onChange={(e) => set("metaCapiToken", e.target.value)}
+              placeholder="EAAG…"
+              className={`${INPUT} font-mono`}
+              autoComplete="off"
+            />
+          </Field>
+        </div>
+        <div className="rounded-xl border border-border/80 bg-muted/30 p-3.5 text-xs text-muted-foreground">
+          <p className="font-semibold text-foreground">Standard events tracked when enabled:</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {["PageView", "ViewContent", "AddToCart", "InitiateCheckout", "Purchase"].map((ev) => (
+              <span key={ev} className="rounded-full border border-border/80 bg-background px-2.5 py-0.5 font-mono text-[11px] text-foreground">
+                {ev}
+              </span>
+            ))}
+          </div>
+          <p className="mt-2">
+            Tip: For generated production apps, set <code className="font-mono text-foreground">NEXT_PUBLIC_META_PIXEL_ID</code> in <code className="font-mono text-foreground">.env</code> (optional).
+          </p>
         </div>
       </Panel>
 
