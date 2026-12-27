@@ -1383,11 +1383,84 @@ export function InventoryPanel({ data, update }: { data: DemoDataset; update: De
 
 /* ============================ Reviews ============================ */
 
+function ReviewEditForm({
+  review,
+  productName,
+  onSave,
+  onCancel
+}: {
+  review: DemoDataset["reviews"][number];
+  productName: string;
+  onSave: (next: DemoDataset["reviews"][number]) => void;
+  onCancel: () => void;
+}) {
+  const [author, setAuthor] = useState(review.author);
+  const [rating, setRating] = useState(review.rating);
+  const [comment, setComment] = useState(review.comment);
+  const [approved, setApproved] = useState(review.approved);
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    onSave({
+      ...review,
+      author: author.trim() || review.author,
+      rating: Math.min(5, Math.max(1, rating)),
+      comment: comment.trim(),
+      approved
+    });
+  }
+
+  return (
+    <form onSubmit={submit} className="flex min-h-full flex-col">
+      <div className="space-y-4 px-4 py-6 sm:px-6">
+        <div className="rounded-xl border border-border/80 bg-muted/30 p-3.5 text-sm">
+          <p className="text-xs text-muted-foreground">Product</p>
+          <p className="font-semibold text-foreground">{productName}</p>
+        </div>
+        <Field label="Reviewer name">
+          <input value={author} onChange={(e) => setAuthor(e.target.value)} className={INPUT} />
+        </Field>
+        <Field label="Rating">
+          <div className="flex items-center gap-1.5">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <button
+                key={star}
+                type="button"
+                onClick={() => setRating(star)}
+                aria-label={`Set rating to ${star} out of 5`}
+                className={`text-2xl leading-none transition-transform hover:scale-110 ${star <= rating ? "text-amber-500" : "text-muted-foreground/30"}`}
+              >
+                ★
+              </button>
+            ))}
+            <span className="ml-2 text-xs text-muted-foreground">{rating} / 5</span>
+          </div>
+        </Field>
+        <Field label="Review comment">
+          <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={4} className={TEXTAREA} />
+        </Field>
+        <Toggle
+          checked={approved}
+          onChange={setApproved}
+          label="Approved (visible on storefront)"
+          description="Pending reviews stay hidden from shoppers until approved."
+        />
+      </div>
+      <SheetFooter>
+        <button type="button" onClick={onCancel} className={BUTTON.secondary}>Cancel</button>
+        <button type="submit" className={BUTTON.primary}>Save review</button>
+      </SheetFooter>
+    </form>
+  );
+}
+
 export function ReviewsPanel({ data, update }: { data: DemoDataset; update: DemoUpdate }) {
   const [pending, setPending] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const productName = (id: string) => data.products.find((p) => p.id === id)?.name ?? "Deleted product";
   const waiting = data.reviews.filter((r) => !r.approved).length;
   const average = data.reviews.length ? (data.reviews.reduce((s, r) => s + r.rating, 0) / data.reviews.length).toFixed(1) : "–";
+  const editing = data.reviews.find((r) => r.id === editingId);
 
   return (
     <div className="space-y-6">
@@ -1423,13 +1496,33 @@ export function ReviewsPanel({ data, update }: { data: DemoDataset; update: Demo
                   </button>
                 </Td>
                 <Td className="w-20">
-                  <RowActions name={`review by ${r.author}`} onEdit={() => update((d) => ({ ...d, reviews: d.reviews.map((x) => (x.id === r.id ? { ...x, approved: !x.approved } : x)) }))} onDelete={() => setPending(r.id)} />
+                  <RowActions name={`review by ${r.author}`} onEdit={() => setEditingId(r.id)} onDelete={() => setPending(r.id)} />
                 </Td>
               </Tr>
             ))}
           </Table>
         )}
       </Panel>
+      <Sheet
+        open={!!editing}
+        title={editing ? `Edit review by ${editing.author}` : "Edit review"}
+        description={editing ? `${productName(editing.productId)} · ${editing.createdAt}` : undefined}
+        onClose={() => setEditingId(null)}
+        width="max-w-xl"
+      >
+        {editing && (
+          <ReviewEditForm
+            key={editing.id}
+            review={editing}
+            productName={productName(editing.productId)}
+            onSave={(next) => {
+              update((d) => ({ ...d, reviews: d.reviews.map((r) => (r.id === next.id ? next : r)) }));
+              setEditingId(null);
+            }}
+            onCancel={() => setEditingId(null)}
+          />
+        )}
+      </Sheet>
       <ConfirmDialog
         open={pending !== null}
         title="Delete this review?"
