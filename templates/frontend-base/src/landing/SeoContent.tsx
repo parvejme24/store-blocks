@@ -1,5 +1,5 @@
-import { ChevronDown } from "lucide-react";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { SeoFaqList } from "./SeoFaqList";
 
 const FAQS = [
   {
@@ -90,20 +90,7 @@ export function SeoContent() {
 
       <div className="mt-12">
         <h3 className="mb-6 text-center text-xl font-semibold sm:text-2xl">Frequently asked questions</h3>
-        <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
-          {FAQS.map((faq) => (
-            <details key={faq.question} className="group p-5 open:bg-accent/30 sm:p-6">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold marker:hidden [&::-webkit-details-marker]:hidden">
-                {faq.question}
-                <ChevronDown
-                  className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180"
-                  aria-hidden="true"
-                />
-              </summary>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">{faq.answer}</p>
-            </details>
-          ))}
-        </div>
+        <SeoFaqList items={FAQS} />
       </div>
     </section>
   );

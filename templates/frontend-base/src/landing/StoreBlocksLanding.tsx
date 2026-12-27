@@ -237,7 +237,20 @@ export function StoreBlocksLanding() {
 
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-4 py-8 text-center text-xs text-muted-foreground sm:flex-row sm:justify-between sm:px-6 sm:text-left lg:px-8">
-          <p>StoreBlocks. Open-source, modular e-commerce scaffolding.</p>
+          <div className="space-y-1">
+            <p>StoreBlocks. Open-source, modular e-commerce scaffolding.</p>
+            <p>
+              Developed by{" "}
+              <a
+                href="https://mdparvej.dev/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
+              >
+                Md Parvej
+              </a>
+            </p>
+          </div>
           <div className="flex flex-wrap justify-center gap-x-5 gap-y-2">
             <Link href="/docs" className="transition-colors hover:text-foreground">Documentation</Link>
             <Link href="/docs/architecture" className="transition-colors hover:text-foreground">Architecture</Link>

@@ -166,9 +166,12 @@ export function Table({ head, children }: { head: string[]; children: React.Reac
   );
 }
 
-export function Tr({ children, labels = [] }: { children: React.ReactNode; labels?: string[] }) {
+export function Tr({ children, labels = [], className = "", onClick }: { children: React.ReactNode; labels?: string[]; className?: string; onClick?: () => void }) {
   return (
-    <tr className="group/row block rounded-2xl border border-border/70 bg-card/60 p-3 shadow-sm lg:table-row lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:hover:bg-accent/20">
+    <tr
+      onClick={onClick}
+      className={`group/row block rounded-2xl border border-border/70 bg-card/60 p-3 shadow-sm lg:table-row lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:hover:bg-accent/20 ${className}`}
+    >
       {Children.map(children, (child, i) =>
         isValidElement<{ label?: string }>(child) ? cloneElement(child as ReactElement<{ label?: string }>, { label: i === 0 ? undefined : labels[i] || undefined }) : child
       )}

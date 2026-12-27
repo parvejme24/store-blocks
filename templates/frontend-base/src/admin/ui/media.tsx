@@ -13,12 +13,20 @@ const MAX_BYTES = 2 * 1024 * 1024;
  * Reads an image file into a data URL. In production this becomes a signed direct
  * upload to object storage (see docs/adr/0003); the demo keeps it in this session.
  */
-function readImage(file: File): Promise<MediaImage> {
+function readImage(file: File, onProgress?: (percent: number) => void): Promise<MediaImage> {
   return new Promise((resolve, reject) => {
     if (!ACCEPTED.includes(file.type)) return reject(new Error("Use a PNG, JPG or WebP image."));
     if (file.size > MAX_BYTES) return reject(new Error("Images must be 2 MB or smaller."));
     const reader = new FileReader();
-    reader.onload = () => resolve({ id: newId("img"), url: String(reader.result), alt: file.name.replace(/\.[^.]+$/, "") });
+    reader.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) {
+        onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+      }
+    };
+    reader.onload = () => {
+      onProgress?.(100);
+      resolve({ id: newId("img"), url: String(reader.result), alt: file.name.replace(/\.[^.]+$/, "") });
+    };
     reader.onerror = () => reject(new Error("The image could not be read. Try another file."));
     reader.readAsDataURL(file);
   });
@@ -59,15 +67,19 @@ export function ImageUploader({
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
 
   async function handle(files: File[]) {
     const file = files[0];
     if (!file) return;
     try {
-      onChange(await readImage(file));
+      setProgress(0);
+      onChange(await readImage(file, (pct) => setProgress(pct)));
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed.");
+    } finally {
+      window.setTimeout(() => setProgress(null), 350);
     }
   }
 
@@ -110,6 +122,11 @@ export function ImageUploader({
             <span className="text-sm font-medium">Drop an image or click to upload</span>
           </button>
         )}
+        {progress !== null && (
+          <div className="h-1.5 w-full overflow-hidden bg-muted" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-full bg-primary transition-[width] duration-150 ease-out" style={{ width: `${progress}%` }} />
+          </div>
+        )}
         <input
           ref={input}
           type="file"
@@ -135,7 +152,7 @@ export function GalleryUploader({ value, onChange, max = 6 }: { value: MediaImag
   async function handle(files: File[]) {
     const room = max - value.length;
     if (room <= 0) return setError(`A product can have up to ${max} images.`);
-    const settled = await Promise.allSettled(files.slice(0, room).map(readImage));
+    const settled = await Promise.allSettled(files.slice(0, room).map((file) => readImage(file)));
     const added = settled.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
     const failed = settled.find((r): r is PromiseRejectedResult => r.status === "rejected");
     if (added.length) onChange([...value, ...added]);
