@@ -152,11 +152,16 @@ export const brandSchema = z.object({
 });
 
 export const orderSchema = z.object({
+  customer: z.string().trim().min(2, "Enter a customer name."),
+  email: z.string().trim().refine((v) => v === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "Enter a valid email address."),
   status: z.enum(["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"]),
+  paymentMethod: z.enum(["cod", "sslcommerz", "stripe"]),
   paymentStatus: z.enum(["unpaid", "paid", "refunded"]),
   phone: z.string().trim().regex(/^\+?[0-9][0-9 -]{7,15}$/, "Enter a valid phone number."),
   address: z.string().trim().min(5, "Enter a delivery address."),
   city: z.string().trim().min(2, "Enter a city."),
+  shipping: optionalMoney("Shipping fee"),
+  discount: optionalMoney("Discount"),
   notes: z.string().max(500)
 });
 

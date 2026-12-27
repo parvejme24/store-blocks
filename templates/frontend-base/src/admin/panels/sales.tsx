@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
-import { Download, Plus, PackageCheck, ShoppingCart, Ticket, Trash2, Truck } from "lucide-react";
+import { CheckCircle2, Copy, Download, Minus, Plus, PackageCheck, Send, ShoppingCart, Ticket, Trash2, Truck } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import { formatDisplayDate, todayIso } from "@/lib/dates";
 import { downloadCsv, toCsv } from "@/lib/csv";
@@ -26,11 +26,14 @@ import {
 } from "../demo/schemas";
 import {
   COURIERS,
+  SHIPPING_FLAT_MINOR,
   type DemoCoupon,
   type DemoDataset,
   type DemoOrder,
+  type DemoOrderItem,
   type DemoShipment,
   type DemoUpdate,
+  type PaymentMethod,
   type PaymentStatus,
   type ShipmentStatus
 } from "../demo/dataset";
@@ -134,29 +137,188 @@ function OrderDetailTimeline({ order }: { order: DemoOrder }) {
 /* ============================ Orders ============================ */
 
 type OrderFormValues = {
+  customer: string;
+  email: string;
   status: OrderStatus;
+  paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   phone: string;
   address: string;
   city: string;
+  shipping: string;
+  discount: string;
   notes: string;
 };
 
+function nextOrderNumber(orders: DemoOrder[]): string {
+  const max = orders.reduce((m, o) => {
+    const n = Number(o.orderNumber.replace(/[^0-9]/g, ""));
+    return Number.isFinite(n) ? Math.max(m, n) : m;
+  }, 1000);
+  return `#${max + 1}`;
+}
+
+function nextTrackingSeed(shipments: DemoShipment[]): number {
+  return shipments.reduce((max, s) => Math.max(max, Number(s.trackingCode.split("-")[1]) || 0), 70100);
+}
+
+function makeShipmentForOrder(
+  order: DemoOrder,
+  courier: string,
+  trackingNumber: number,
+  today: string,
+  customTracking?: string,
+  note?: string
+): DemoShipment {
+  const trackingCode = customTracking?.trim() || `${courier.slice(0, 2).toUpperCase()}-${trackingNumber}`;
+  const cod = order.paymentMethod === "cod" && order.paymentStatus !== "paid" ? order.totalMinor : 0;
+  return {
+    id: newId("ship"),
+    orderId: order.id,
+    orderNumber: order.orderNumber,
+    courier,
+    trackingCode,
+    recipient: order.customer,
+    phone: order.phone,
+    destination: `${order.address}, ${order.city}`,
+    itemsSummary: order.items.map((item) => `${item.quantity}× ${item.name}`).join(", "),
+    weightGrams: 0,
+    codAmountMinor: cod,
+    status: "picked_up",
+    events: [{ status: "picked_up", at: today, note: note?.trim() || `Assigned to ${courier}` }],
+    createdAt: today
+  };
+}
+
+function calcOrderTotals(items: DemoOrderItem[], shippingMinor: number, discountMinor: number, products: DemoDataset["products"]) {
+  const subtotalMinor = items.reduce((s, i) => s + i.unitMinor * i.quantity, 0);
+  const taxMinor = items.reduce((s, i) => {
+    const rate = products.find((p) => p.id === i.productId)?.taxRate ?? 0;
+    return s + Math.round((i.unitMinor * i.quantity * rate) / 100);
+  }, 0);
+  const totalMinor = Math.max(0, subtotalMinor - discountMinor + shippingMinor + taxMinor);
+  return { subtotalMinor, taxMinor, totalMinor };
+}
+
 function OrderDrawer({ order, data, update, onClose }: { order: DemoOrder; data: DemoDataset; update: DemoUpdate; onClose: () => void }) {
+  const shipment = data.shipments.find((s) => s.orderId === order.id);
+  const [items, setItems] = useState<DemoOrderItem[]>(order.items);
+  const [itemError, setItemError] = useState<string | null>(null);
+  const [addProductId, setAddProductId] = useState<string>(data.products[0]?.id ?? "");
+  const [courier, setCourier] = useState<string>(shipment?.courier ?? COURIERS[0]);
+  const [trackingCode, setTrackingCode] = useState<string>(shipment?.trackingCode ?? "");
+  const [dispatchNote, setDispatchNote] = useState<string>("");
+
   const form = useEntityForm<OrderFormValues>(
     {
+      customer: order.customer,
+      email: order.email,
       status: order.status,
+      paymentMethod: order.paymentMethod,
       paymentStatus: order.paymentStatus,
       phone: order.phone,
       address: order.address,
       city: order.city,
+      shipping: fromMinor(order.shippingMinor),
+      discount: fromMinor(order.discountMinor),
       notes: order.notes
     },
     orderSchema
   );
   const { values, errors, set } = form;
-  const submit = form.submit((v) => {
+  const currency = data.settings.currency;
+
+  const shippingMinor = Math.max(0, toMinor(values.shipping));
+  const discountMinor = Math.max(0, toMinor(values.discount));
+  const { subtotalMinor, taxMinor, totalMinor } = calcOrderTotals(items, shippingMinor, discountMinor, data.products);
+
+  function addItem() {
+    const product = data.products.find((p) => p.id === addProductId);
+    if (!product) return;
+    setItemError(null);
+    setItems((cur) => {
+      const idx = cur.findIndex((i) => i.productId === product.id);
+      if (idx >= 0) {
+        return cur.map((i, k) => (k === idx ? { ...i, quantity: i.quantity + 1 } : i));
+      }
+      const cat = data.categories.find((c) => c.id === product.categoryId)?.name ?? "General";
+      return [...cur, { productId: product.id, name: product.name, sku: product.sku, category: cat, quantity: 1, unitMinor: product.priceMinor }];
+    });
+  }
+
+  function changeQty(productId: string, delta: number) {
+    setItems((cur) =>
+      cur
+        .map((i) => (i.productId === productId ? { ...i, quantity: Math.max(0, i.quantity + delta) } : i))
+        .filter((i) => i.quantity > 0)
+    );
+  }
+
+  function setQty(productId: string, value: number) {
+    if (!Number.isFinite(value) || value < 1) return;
+    setItems((cur) => cur.map((i) => (i.productId === productId ? { ...i, quantity: Math.trunc(value) } : i)));
+  }
+
+  function removeItem(productId: string) {
+    setItems((cur) => cur.filter((i) => i.productId !== productId));
+  }
+
+  function assignCourierNow() {
     const today = todayIso();
+    update((d) => {
+      const current = d.orders.find((o) => o.id === order.id);
+      if (!current) return d;
+      const existing = d.shipments.find((s) => s.orderId === order.id);
+      const nextStatus: OrderStatus = current.status === "pending" || current.status === "confirmed" ? "shipped" : current.status;
+      const updatedOrder: DemoOrder = {
+        ...current,
+        status: nextStatus,
+        events: nextStatus === current.status ? current.events : withStatusEvent(current.events, nextStatus, today, `Sent to ${courier}`)
+      };
+      if (existing) {
+        const finalCode = trackingCode.trim() || existing.trackingCode;
+        return {
+          ...d,
+          orders: d.orders.map((o) => (o.id === order.id ? updatedOrder : o)),
+          shipments: d.shipments.map((s) =>
+            s.id !== existing.id
+              ? s
+              : {
+                  ...s,
+                  courier,
+                  trackingCode: finalCode,
+                  recipient: values.customer.trim() || s.recipient,
+                  phone: values.phone.trim() || s.phone,
+                  destination: `${values.address.trim()}, ${values.city.trim()}`,
+                  itemsSummary: items.map((i) => `${i.quantity}× ${i.name}`).join(", "),
+                  codAmountMinor: values.paymentMethod === "cod" && values.paymentStatus !== "paid" ? totalMinor : 0
+                }
+          )
+        };
+      }
+      const nextSeed = nextTrackingSeed(d.shipments) + 1;
+      const newShipment = makeShipmentForOrder(
+        { ...updatedOrder, customer: values.customer.trim(), phone: values.phone.trim(), address: values.address.trim(), city: values.city.trim(), items, totalMinor, paymentMethod: values.paymentMethod, paymentStatus: values.paymentStatus },
+        courier,
+        nextSeed,
+        today,
+        trackingCode,
+        dispatchNote || `Sent to ${courier}`
+      );
+      newShipment.weightGrams = items.reduce((sum, i) => sum + (d.products.find((p) => p.id === i.productId)?.weightGrams ?? 0) * i.quantity, 0);
+      setTrackingCode(newShipment.trackingCode);
+      set("status", nextStatus);
+      return {
+        ...d,
+        orders: d.orders.map((o) => (o.id === order.id ? updatedOrder : o)),
+        shipments: [newShipment, ...d.shipments]
+      };
+    });
+  }
+
+  function quickSetStatus(next: OrderStatus) {
+    const today = todayIso();
+    set("status", next);
     update((d) => ({
       ...d,
       orders: d.orders.map((o) =>
@@ -164,73 +326,259 @@ function OrderDrawer({ order, data, update, onClose }: { order: DemoOrder; data:
           ? o
           : {
               ...o,
+              status: next,
+              events: next === o.status ? o.events : withStatusEvent(o.events, next, today, `Status set to ${next}`)
+            }
+      ),
+      shipments:
+        next === "delivered"
+          ? d.shipments.map((s) => (s.orderId === order.id && s.status !== "delivered" ? { ...s, status: "delivered" as ShipmentStatus } : s))
+          : d.shipments
+    }));
+  }
+
+  const submit = form.submit((v) => {
+    if (items.length === 0) {
+      setItemError("Keep at least one item in the order.");
+      return;
+    }
+    const today = todayIso();
+    const shipMinor = Math.max(0, toMinor(v.shipping));
+    const discMinor = Math.max(0, toMinor(v.discount));
+    const totals = calcOrderTotals(items, shipMinor, discMinor, data.products);
+    update((d) => ({
+      ...d,
+      orders: d.orders.map((o) =>
+        o.id !== order.id
+          ? o
+          : {
+              ...o,
+              customer: v.customer.trim(),
+              email: v.email.trim(),
               status: v.status,
+              paymentMethod: v.paymentMethod,
               paymentStatus: v.paymentStatus,
               phone: v.phone.trim(),
               address: v.address.trim(),
               city: v.city.trim(),
+              items,
+              subtotalMinor: totals.subtotalMinor,
+              discountMinor: discMinor,
+              shippingMinor: shipMinor,
+              taxMinor: totals.taxMinor,
+              totalMinor: totals.totalMinor,
               notes: v.notes.trim(),
               events: v.status === order.status ? o.events : withStatusEvent(o.events, v.status, today, `Status set to ${v.status}`)
             }
       ),
-      shipments:
-        v.status === "delivered"
-          ? d.shipments.map((s) => (s.orderId === order.id && s.status !== "delivered" ? { ...s, status: "delivered" as ShipmentStatus } : s))
-          : d.shipments
+      shipments: d.shipments.map((s) =>
+        s.orderId !== order.id
+          ? s
+          : {
+              ...s,
+              status: v.status === "delivered" ? ("delivered" as ShipmentStatus) : s.status,
+              recipient: v.customer.trim(),
+              phone: v.phone.trim(),
+              destination: `${v.address.trim()}, ${v.city.trim()}`,
+              itemsSummary: items.map((i) => `${i.quantity}× ${i.name}`).join(", "),
+              codAmountMinor: v.paymentMethod === "cod" && v.paymentStatus !== "paid" ? totals.totalMinor : 0
+            }
+      )
     }));
     onClose();
   });
-  const currency = data.settings.currency;
-  const shipment = data.shipments.find((s) => s.orderId === order.id);
 
   return (
     <div className="flex min-h-full flex-col">
-      <div className="space-y-8 px-4 py-6 sm:px-6">
+      <div className="space-y-7 px-4 py-6 sm:px-6">
+        {/* Quick status bar */}
         <section className="space-y-3">
-          <h3 className="text-sm font-semibold">Status timeline</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Quick status actions</h3>
+            <Pill tone={ORDER_TONE[order.status]}>{order.status}</Pill>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {(["confirmed", "processing", "shipped", "delivered", "cancelled"] as OrderStatus[]).map((s) => {
+              const active = order.status === s;
+              const label = s === "confirmed" ? "Approve / Confirm" : s.charAt(0).toUpperCase() + s.slice(1);
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => quickSetStatus(s)}
+                  disabled={active}
+                  className={
+                    active
+                      ? "inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"
+                      : s === "cancelled"
+                        ? "inline-flex items-center gap-1.5 rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
+                        : "inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+                  }
+                >
+                  {s === "confirmed" && <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                  {label}
+                </button>
+              );
+            })}
+          </div>
           <div className="rounded-xl border border-border/80 bg-background/40 p-4">
             <OrderDetailTimeline order={order} />
           </div>
-          {shipment && (
-            <p className="text-xs text-muted-foreground">
-              Courier: {shipment.courier} · tracking <span className="font-mono">{shipment.trackingCode}</span>
-            </p>
-          )}
         </section>
 
+        {/* Courier dispatch */}
+        <section className="space-y-3 rounded-xl border border-border/80 bg-background/40 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Truck className="h-4 w-4 text-primary" aria-hidden="true" />
+              <h3 className="text-sm font-semibold">Courier & Dispatch</h3>
+            </div>
+            {shipment ? (
+              <Pill tone={SHIPMENT_TONE[shipment.status]}>
+                {shipment.courier} · {SHIPMENT_LABEL[shipment.status]}
+              </Pill>
+            ) : (
+              <Pill tone="neutral">Not assigned</Pill>
+            )}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field control>
+              <Select<string>
+                label="Courier"
+                value={courier}
+                options={COURIERS.map((c) => ({ value: c, label: c }))}
+                onChange={setCourier}
+              />
+            </Field>
+            <Field label="Tracking / Consignment ID" hint="Leave blank to auto-generate">
+              <input value={trackingCode} onChange={(e) => setTrackingCode(e.target.value)} placeholder="e.g. ST-70125" className={INPUT} />
+            </Field>
+            {!shipment && (
+              <Field label="Dispatch note" className="sm:col-span-2">
+                <input value={dispatchNote} onChange={(e) => setDispatchNote(e.target.value)} placeholder="Optional pickup note for courier" className={INPUT} />
+              </Field>
+            )}
+          </div>
+          <div className="flex justify-end">
+            <button type="button" onClick={assignCourierNow} className={BUTTON.secondary}>
+              <Send className="h-4 w-4" aria-hidden="true" />
+              {shipment ? "Update courier info" : "Add order to courier"}
+            </button>
+          </div>
+        </section>
+
+        {/* Editable items */}
         <section className="space-y-3">
-          <h3 className="text-sm font-semibold">Items</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Order items</h3>
+            <span className="text-xs text-muted-foreground">Edit quantities, remove, or add products manually</span>
+          </div>
+          {itemError && <p className="text-xs font-medium text-destructive">{itemError}</p>}
           <ul className="divide-y divide-border/70 rounded-xl border border-border/80">
-            {order.items.map((item) => (
-              <li key={`${item.productId}-${item.quantity}`} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
-                <div className="min-w-0">
+            {items.map((item) => (
+              <li key={item.productId} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{item.name}</p>
                   <p className="font-mono text-xs text-muted-foreground">
-                    {item.sku} · {item.quantity} × {formatPrice(item.unitMinor, currency)}
+                    {item.sku} · {formatPrice(item.unitMinor, currency)} each
                   </p>
                 </div>
-                <span className="shrink-0 tabular-nums">{formatPrice(item.unitMinor * item.quantity, currency)}</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => changeQty(item.productId, -1)}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/80 text-muted-foreground hover:bg-accent hover:text-foreground"
+                    aria-label={`Decrease quantity of ${item.name}`}
+                  >
+                    <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                  <input
+                    type="number"
+                    min={1}
+                    value={item.quantity}
+                    onChange={(e) => setQty(item.productId, Number(e.target.value))}
+                    className="h-7 w-12 rounded-md border border-border/80 bg-background text-center text-xs tabular-nums"
+                    aria-label={`Quantity of ${item.name}`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => changeQty(item.productId, 1)}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border/80 text-muted-foreground hover:bg-accent hover:text-foreground"
+                    aria-label={`Increase quantity of ${item.name}`}
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+                <span className="w-20 shrink-0 text-right tabular-nums font-medium">{formatPrice(item.unitMinor * item.quantity, currency)}</span>
+                <button
+                  type="button"
+                  onClick={() => removeItem(item.productId)}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  aria-label={`Remove ${item.name}`}
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               </li>
             ))}
           </ul>
+          {data.products.length > 0 && (
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+              <div className="min-w-0 flex-1">
+                <Select<string>
+                  label="Add product to order"
+                  value={addProductId}
+                  options={data.products.map((p) => ({ value: p.id, label: `${p.name} (${formatPrice(p.priceMinor, currency)})` }))}
+                  onChange={setAddProductId}
+                />
+              </div>
+              <button type="button" onClick={addItem} className={BUTTON.secondary}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add item
+              </button>
+            </div>
+          )}
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl bg-muted/40 p-4 text-sm sm:grid-cols-4">
-            <div><dt className="text-xs text-muted-foreground">Subtotal</dt><dd className="tabular-nums">{formatPrice(order.subtotalMinor, currency)}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">Discount{order.couponCode ? ` · ${order.couponCode}` : ""}</dt><dd className="tabular-nums">−{formatPrice(order.discountMinor, currency)}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">Shipping and tax</dt><dd className="tabular-nums">{formatPrice(order.shippingMinor + order.taxMinor, currency)}</dd></div>
-            <div><dt className="text-xs font-semibold text-foreground">Total</dt><dd className="font-semibold tabular-nums">{formatPrice(order.totalMinor, currency)}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Subtotal</dt><dd className="tabular-nums">{formatPrice(subtotalMinor, currency)}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Discount{order.couponCode ? ` · ${order.couponCode}` : ""}</dt><dd className="tabular-nums">−{formatPrice(discountMinor, currency)}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Shipping and tax</dt><dd className="tabular-nums">{formatPrice(shippingMinor + taxMinor, currency)}</dd></div>
+            <div><dt className="text-xs font-semibold text-foreground">Total</dt><dd className="font-semibold tabular-nums">{formatPrice(totalMinor, currency)}</dd></div>
           </dl>
-          <p className="text-xs text-muted-foreground">Payment: {PAYMENT_METHOD_LABEL[order.paymentMethod]}. Items and prices are a record of the sale.</p>
         </section>
 
+        {/* Manual order details form */}
         <form id="order-form" onSubmit={submit} noValidate className="space-y-4">
-          <h3 className="text-sm font-semibold">Update order</h3>
+          <h3 className="text-sm font-semibold">Order & customer details</h3>
           <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
+            <Field label="Customer name" error={errors.customer}>
+              <input value={values.customer} onChange={(e) => set("customer", e.target.value)} className={INPUT} aria-invalid={!!errors.customer} />
+            </Field>
+            <Field label="Customer email" error={errors.email}>
+              <input value={values.email} onChange={(e) => set("email", e.target.value)} className={INPUT} aria-invalid={!!errors.email} />
+            </Field>
+            <Field label="Customer phone" error={errors.phone}>
+              <input value={values.phone} onChange={(e) => set("phone", e.target.value)} className={INPUT} aria-invalid={!!errors.phone} />
+            </Field>
+            <Field label="City" error={errors.city}>
+              <input value={values.city} onChange={(e) => set("city", e.target.value)} className={INPUT} aria-invalid={!!errors.city} />
+            </Field>
             <Field control>
               <Select<OrderStatus>
                 label="Order status"
                 value={values.status}
                 options={ORDER_STATUS_OPTIONS.map((o) => ({ value: o.value as OrderStatus, label: o.label }))}
                 onChange={(v) => set("status", v)}
+              />
+            </Field>
+            <Field control>
+              <Select<PaymentMethod>
+                label="Payment method"
+                value={values.paymentMethod}
+                options={[
+                  { value: "cod", label: "Cash on delivery" },
+                  { value: "sslcommerz", label: "SSLCommerz" },
+                  { value: "stripe", label: "Card (Stripe)" }
+                ]}
+                onChange={(v) => set("paymentMethod", v)}
               />
             </Field>
             <Field control>
@@ -241,12 +589,14 @@ function OrderDrawer({ order, data, update, onClose }: { order: DemoOrder; data:
                 onChange={(v) => set("paymentStatus", v)}
               />
             </Field>
-            <Field label="Customer phone" error={errors.phone}>
-              <input value={values.phone} onChange={(e) => set("phone", e.target.value)} className={INPUT} aria-invalid={!!errors.phone} />
-            </Field>
-            <Field label="City" error={errors.city}>
-              <input value={values.city} onChange={(e) => set("city", e.target.value)} className={INPUT} aria-invalid={!!errors.city} />
-            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Shipping" error={errors.shipping}>
+                <input type="number" step="0.01" min="0" value={values.shipping} onChange={(e) => set("shipping", e.target.value)} className={INPUT} />
+              </Field>
+              <Field label="Discount" error={errors.discount}>
+                <input type="number" step="0.01" min="0" value={values.discount} onChange={(e) => set("discount", e.target.value)} className={INPUT} />
+              </Field>
+            </div>
             <Field label="Delivery address" error={errors.address} className="sm:col-span-2">
               <textarea value={values.address} onChange={(e) => set("address", e.target.value)} rows={2} className={TEXTAREA} aria-invalid={!!errors.address} />
             </Field>
@@ -261,6 +611,442 @@ function OrderDrawer({ order, data, update, onClose }: { order: DemoOrder; data:
         <button type="submit" form="order-form" className={BUTTON.primary}>Save order</button>
       </SheetFooter>
     </div>
+  );
+}
+
+/* ---------- Send to courier sheet (single or bulk) ---------- */
+
+function SendToCourierSheet({
+  orders,
+  data,
+  update,
+  onClose
+}: {
+  orders: DemoOrder[];
+  data: DemoDataset;
+  update: DemoUpdate;
+  onClose: () => void;
+}) {
+  const [courier, setCourier] = useState<string>(COURIERS[0]);
+  const [customTracking, setCustomTracking] = useState("");
+  const [note, setNote] = useState("");
+  const [markShipped, setMarkShipped] = useState(true);
+  const currency = data.settings.currency;
+  const isSingle = orders.length === 1;
+  const totalCod = orders.reduce((s, o) => s + (o.paymentMethod === "cod" && o.paymentStatus !== "paid" ? o.totalMinor : 0), 0);
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const today = todayIso();
+    update((d) => {
+      let seed = nextTrackingSeed(d.shipments);
+      const newShipments: DemoShipment[] = [];
+      const orderIds = new Set(orders.map((o) => o.id));
+      const updatedOrders = d.orders.map((o) => {
+        if (!orderIds.has(o.id)) return o;
+        const nextStatus: OrderStatus = markShipped && (o.status === "pending" || o.status === "confirmed" || o.status === "processing") ? "shipped" : o.status;
+        return {
+          ...o,
+          status: nextStatus,
+          events: nextStatus === o.status ? o.events : withStatusEvent(o.events, nextStatus, today, `Sent to ${courier}`)
+        };
+      });
+      const existingByOrder = new Set(d.shipments.map((s) => s.orderId));
+      const updatedExisting = d.shipments.map((s) => {
+        if (!orderIds.has(s.orderId)) return s;
+        return {
+          ...s,
+          courier,
+          trackingCode: isSingle && customTracking.trim() ? customTracking.trim() : s.trackingCode
+        };
+      });
+      for (const o of orders) {
+        if (existingByOrder.has(o.id)) continue;
+        seed += 1;
+        const sh = makeShipmentForOrder(o, courier, seed, today, isSingle ? customTracking : undefined, note || `Sent to ${courier}`);
+        sh.weightGrams = o.items.reduce((sum, item) => sum + (d.products.find((p) => p.id === item.productId)?.weightGrams ?? 0) * item.quantity, 0);
+        newShipments.push(sh);
+      }
+      return { ...d, orders: updatedOrders, shipments: [...newShipments, ...updatedExisting] };
+    });
+    onClose();
+  }
+
+  return (
+    <form onSubmit={submit} className="flex min-h-full flex-col">
+      <div className="space-y-5 px-4 py-6 sm:px-6">
+        <div className="rounded-xl border border-border/80 bg-background/40 p-4 text-sm">
+          <p className="font-semibold">
+            {isSingle ? `Order ${orders[0].orderNumber} · ${orders[0].customer}` : `${orders.length} orders selected`}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Total COD to collect: <span className="font-medium text-foreground tabular-nums">{formatPrice(totalCod, currency)}</span>
+          </p>
+        </div>
+
+        <Field control>
+          <Select<string>
+            label="Select courier"
+            value={courier}
+            options={COURIERS.map((c) => ({ value: c, label: c }))}
+            onChange={setCourier}
+          />
+        </Field>
+
+        {isSingle && (
+          <Field label="Tracking / Consignment ID" hint="Optional — leave blank to auto-generate">
+            <input value={customTracking} onChange={(e) => setCustomTracking(e.target.value)} placeholder="e.g. ST-70125" className={INPUT} />
+          </Field>
+        )}
+
+        <Field label="Pickup note" hint="Optional instruction for the rider">
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Call before delivery" className={TEXTAREA} />
+        </Field>
+
+        <Toggle
+          label="Mark order status as Shipped"
+          description="Updates pending, confirmed, or processing orders to shipped automatically."
+          checked={markShipped}
+          onChange={setMarkShipped}
+        />
+
+        {!isSingle && (
+          <ul className="max-h-56 divide-y divide-border/60 overflow-y-auto rounded-xl border border-border/80 text-xs">
+            {orders.map((o) => (
+              <li key={o.id} className="flex items-center justify-between gap-2 px-3 py-2">
+                <span className="font-medium">{o.orderNumber} · {o.customer}</span>
+                <span className="text-muted-foreground">{o.city}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <SheetFooter>
+        <button type="button" onClick={onClose} className={BUTTON.secondary}>Cancel</button>
+        <button type="submit" className={BUTTON.primary}>
+          <Truck className="h-4 w-4" aria-hidden="true" />
+          Send {orders.length} {orders.length === 1 ? "order" : "orders"} to {courier}
+        </button>
+      </SheetFooter>
+    </form>
+  );
+}
+
+/* ---------- Create bulk order sheet ---------- */
+
+type BulkRow = {
+  id: string;
+  customer: string;
+  phone: string;
+  city: string;
+  address: string;
+  productId: string;
+  quantity: string;
+  paymentMethod: PaymentMethod;
+  notes: string;
+};
+
+function makeEmptyBulkRow(defaultProductId: string): BulkRow {
+  return {
+    id: newId("brow"),
+    customer: "",
+    phone: "",
+    city: "Dhaka",
+    address: "",
+    productId: defaultProductId,
+    quantity: "1",
+    paymentMethod: "cod",
+    notes: ""
+  };
+}
+
+function BulkOrderSheet({ data, update, onClose }: { data: DemoDataset; update: DemoUpdate; onClose: () => void }) {
+  const defaultProductId = data.products[0]?.id ?? "";
+  const [mode, setMode] = useState<"rows" | "paste">("rows");
+  const [rows, setRows] = useState<BulkRow[]>([makeEmptyBulkRow(defaultProductId)]);
+  const [pasteText, setPasteText] = useState("");
+  const [autoConfirm, setAutoConfirm] = useState(true);
+  const [assignCourier, setAssignCourier] = useState<string>("none");
+  const [error, setError] = useState<string | null>(null);
+  const currency = data.settings.currency;
+
+  function patchRow(id: string, patch: Partial<BulkRow>) {
+    setRows((cur) => cur.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  }
+
+  function addRow() {
+    setRows((cur) => [...cur, makeEmptyBulkRow(defaultProductId)]);
+  }
+
+  function duplicateRow(row: BulkRow) {
+    setRows((cur) => [...cur, { ...row, id: newId("brow") }]);
+  }
+
+  function removeRow(id: string) {
+    setRows((cur) => (cur.length > 1 ? cur.filter((r) => r.id !== id) : cur));
+  }
+
+  function parseLines() {
+    const lines = pasteText
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length === 0) {
+      setError("Paste at least one order line.");
+      return;
+    }
+    const parsed: BulkRow[] = lines.map((line) => {
+      const parts = line.split(/[,\t|]+/).map((p) => p.trim());
+      return {
+        id: newId("brow"),
+        customer: parts[0] ?? "",
+        phone: parts[1] ?? "",
+        city: parts[2] || "Dhaka",
+        address: parts[3] ?? "",
+        productId: defaultProductId,
+        quantity: parts[4] && Number(parts[4]) > 0 ? String(Math.trunc(Number(parts[4]))) : "1",
+        paymentMethod: "cod",
+        notes: parts[5] ?? ""
+      };
+    });
+    setRows(parsed);
+    setMode("rows");
+    setError(null);
+  }
+
+  const estimatedTotal = rows.reduce((sum, r) => {
+    const p = data.products.find((pr) => pr.id === r.productId);
+    const qty = Math.max(1, Number(r.quantity) || 1);
+    return sum + (p ? p.priceMinor * qty : 0) + SHIPPING_FLAT_MINOR;
+  }, 0);
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const invalidIdx = rows.findIndex(
+      (r) => r.customer.trim().length < 2 || r.phone.trim().length < 7 || r.address.trim().length < 3 || !r.productId
+    );
+    if (invalidIdx >= 0) {
+      setError(`Row ${invalidIdx + 1} needs customer name, phone, address, and a product.`);
+      return;
+    }
+    setError(null);
+    const today = todayIso();
+    update((d) => {
+      let currentOrders = [...d.orders];
+      let nextNum = Number(nextOrderNumber(currentOrders).replace(/[^0-9]/g, ""));
+      let trackSeed = nextTrackingSeed(d.shipments);
+      const createdOrders: DemoOrder[] = [];
+      const createdShipments: DemoShipment[] = [];
+      const initialStatus: OrderStatus = assignCourier !== "none" ? "shipped" : autoConfirm ? "confirmed" : "pending";
+
+      for (const r of rows) {
+        const product = d.products.find((p) => p.id === r.productId);
+        if (!product) continue;
+        const qty = Math.max(1, Math.trunc(Number(r.quantity) || 1));
+        const cat = d.categories.find((c) => c.id === product.categoryId)?.name ?? "General";
+        const item: DemoOrderItem = {
+          productId: product.id,
+          name: product.name,
+          sku: product.sku,
+          category: cat,
+          quantity: qty,
+          unitMinor: product.priceMinor
+        };
+        const totals = calcOrderTotals([item], SHIPPING_FLAT_MINOR, 0, d.products);
+        const orderNumber = `#${nextNum++}`;
+        const events =
+          initialStatus === "pending"
+            ? withStatusEvent([], "pending", today, "Created via bulk order")
+            : initialStatus === "confirmed"
+              ? withStatusEvent(withStatusEvent([], "pending", today, "Created via bulk order"), "confirmed", today, "Auto-confirmed")
+              : withStatusEvent(
+                  withStatusEvent(withStatusEvent([], "pending", today, "Created via bulk order"), "confirmed", today, "Auto-confirmed"),
+                  "shipped",
+                  today,
+                  `Sent to ${assignCourier}`
+                );
+
+        const newOrder: DemoOrder = {
+          id: newId("ord"),
+          orderNumber,
+          customerId: `cust-manual-${nextNum}`,
+          customer: r.customer.trim(),
+          email: "",
+          phone: r.phone.trim(),
+          address: r.address.trim(),
+          city: r.city.trim() || "Dhaka",
+          items: [item],
+          subtotalMinor: totals.subtotalMinor,
+          discountMinor: 0,
+          shippingMinor: SHIPPING_FLAT_MINOR,
+          taxMinor: totals.taxMinor,
+          totalMinor: totals.totalMinor,
+          couponCode: null,
+          status: initialStatus,
+          events,
+          paymentMethod: r.paymentMethod,
+          paymentStatus: "unpaid",
+          notes: r.notes.trim(),
+          currency: d.settings.currency,
+          createdAt: today
+        };
+        createdOrders.push(newOrder);
+
+        if (assignCourier !== "none") {
+          trackSeed += 1;
+          const sh = makeShipmentForOrder(newOrder, assignCourier, trackSeed, today, undefined, "Created via bulk order");
+          sh.weightGrams = (product.weightGrams ?? 0) * qty;
+          createdShipments.push(sh);
+        }
+      }
+
+      currentOrders = [...createdOrders, ...currentOrders];
+      return { ...d, orders: currentOrders, shipments: [...createdShipments, ...d.shipments] };
+    });
+    onClose();
+  }
+
+  return (
+    <form onSubmit={submit} className="flex min-h-full flex-col">
+      <div className="space-y-5 px-4 py-6 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div role="group" aria-label="Bulk input mode" className="inline-flex rounded-lg border border-border/80 bg-background/40 p-1">
+            <button
+              type="button"
+              onClick={() => setMode("rows")}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${mode === "rows" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              Manual rows ({rows.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("paste")}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${mode === "paste" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              Quick paste (CSV)
+            </button>
+          </div>
+          <span className="text-xs text-muted-foreground">
+            Est. total: <strong className="text-foreground tabular-nums">{formatPrice(estimatedTotal, currency)}</strong>
+          </span>
+        </div>
+
+        {error && <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">{error}</p>}
+
+        {mode === "paste" ? (
+          <div className="space-y-3">
+            <Field
+              label="Paste one order per line"
+              hint="Format: Name, Phone, City, Address, Qty, Note (comma, tab, or pipe separated)"
+            >
+              <textarea
+                value={pasteText}
+                onChange={(e) => setPasteText(e.target.value)}
+                rows={7}
+                placeholder={"Ayesha Rahman, 01711000001, Dhaka, House 12 Road 5 Dhanmondi, 2, Call first\nKarim Hossain, 01812000002, Chattogram, Agrabad C/A, 1"}
+                className={TEXTAREA}
+              />
+            </Field>
+            <button type="button" onClick={parseLines} className={BUTTON.secondary}>
+              Parse lines into rows
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {rows.map((r, index) => (
+              <div key={r.id} className="space-y-3 rounded-xl border border-border/80 bg-background/40 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-muted-foreground">Order #{index + 1}</span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => duplicateRow(r)}
+                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                    >
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" /> Duplicate
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeRow(r.id)}
+                      disabled={rows.length === 1}
+                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-destructive hover:bg-destructive/10 disabled:opacity-40"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Remove
+                    </button>
+                  </div>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Customer name">
+                    <input value={r.customer} onChange={(e) => patchRow(r.id, { customer: e.target.value })} placeholder="Customer name" className={INPUT} />
+                  </Field>
+                  <Field label="Phone">
+                    <input value={r.phone} onChange={(e) => patchRow(r.id, { phone: e.target.value })} placeholder="01XXXXXXXXX" className={INPUT} />
+                  </Field>
+                  <Field label="City">
+                    <input value={r.city} onChange={(e) => patchRow(r.id, { city: e.target.value })} placeholder="Dhaka" className={INPUT} />
+                  </Field>
+                  <Field label="Delivery address">
+                    <input value={r.address} onChange={(e) => patchRow(r.id, { address: e.target.value })} placeholder="House, road, area" className={INPUT} />
+                  </Field>
+                  <Field control>
+                    <Select<string>
+                      label="Product"
+                      value={r.productId}
+                      options={data.products.map((p) => ({ value: p.id, label: `${p.name} (${formatPrice(p.priceMinor, currency)})` }))}
+                      onChange={(v) => patchRow(r.id, { productId: v })}
+                    />
+                  </Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Qty">
+                      <input type="number" min={1} value={r.quantity} onChange={(e) => patchRow(r.id, { quantity: e.target.value })} className={INPUT} />
+                    </Field>
+                    <Field control>
+                      <Select<PaymentMethod>
+                        label="Payment"
+                        value={r.paymentMethod}
+                        options={[
+                          { value: "cod", label: "COD" },
+                          { value: "sslcommerz", label: "SSLCommerz" },
+                          { value: "stripe", label: "Stripe" }
+                        ]}
+                        onChange={(v) => patchRow(r.id, { paymentMethod: v })}
+                      />
+                    </Field>
+                  </div>
+                </div>
+              </div>
+            ))}
+            <button type="button" onClick={addRow} className={BUTTON.secondary}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add another order row
+            </button>
+          </div>
+        )}
+
+        <div className="grid gap-4 rounded-xl border border-border/80 bg-muted/30 p-4 sm:grid-cols-2">
+          <Toggle
+            label="Auto-confirm orders"
+            description="Create orders as Confirmed instead of Pending."
+            checked={autoConfirm}
+            onChange={setAutoConfirm}
+          />
+          <Field control>
+            <Select<string>
+              label="Auto-assign courier"
+              value={assignCourier}
+              options={[{ value: "none", label: "Do not assign yet" }, ...COURIERS.map((c) => ({ value: c, label: c }))]}
+              onChange={setAssignCourier}
+            />
+          </Field>
+        </div>
+      </div>
+      <SheetFooter>
+        <button type="button" onClick={onClose} className={BUTTON.secondary}>Cancel</button>
+        <button type="submit" disabled={mode === "paste"} className={BUTTON.primary}>
+          Create {rows.length} {rows.length === 1 ? "order" : "orders"}
+        </button>
+      </SheetFooter>
+    </form>
   );
 }
 
@@ -310,6 +1096,9 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
   const [selected, setSelected] = useState<string[]>([]);
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const [pending, setPending] = useState<DemoOrder[] | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [courierOrders, setCourierOrders] = useState<DemoOrder[] | null>(null);
+  const [bulkStatus, setBulkStatus] = useState<OrderStatus>("confirmed");
 
   const range = scope === "all" ? { from: "", to: "" } : scope === "today" ? { from: today, to: today } : { from, to };
   const visible = useMemo(() => {
@@ -335,6 +1124,27 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
 
   const scopeLabel =
     scope === "today" ? (today ? `Today · ${formatDisplayDate(today)}` : "Today") : scope === "all" ? "All dates" : from && to ? `${formatDisplayDate(from)} – ${formatDisplayDate(to)}` : "Pick a date range";
+
+  function applyStatus(orders: DemoOrder[], next: OrderStatus) {
+    const ids = new Set(orders.map((o) => o.id));
+    const date = todayIso();
+    update((d) => ({
+      ...d,
+      orders: d.orders.map((o) =>
+        !ids.has(o.id)
+          ? o
+          : {
+              ...o,
+              status: next,
+              events: next === o.status ? o.events : withStatusEvent(o.events, next, date, `Status set to ${next}`)
+            }
+      ),
+      shipments:
+        next === "delivered"
+          ? d.shipments.map((s) => (ids.has(s.orderId) && s.status !== "delivered" ? { ...s, status: "delivered" as ShipmentStatus } : s))
+          : d.shipments
+    }));
+  }
 
   function deleteOrders(orders: DemoOrder[]) {
     const ids = orders.map((o) => o.id);
@@ -371,9 +1181,13 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
 
       <Panel
         title="Orders"
-        description="Shows today's orders by default. Pick a range or choose All dates to see everything."
+        description="Confirm orders, assign couriers, edit order details manually, or create orders in bulk."
         action={
           <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setBulkOpen(true)} className={BUTTON.primary}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Create bulk order
+            </button>
             <button type="button" onClick={exportCsv} disabled={visible.length === 0} className={BUTTON.secondary}>
               <Download className="h-4 w-4" aria-hidden="true" />
               Export CSV{selectedVisible.length ? ` (${selectedVisible.length})` : ""}
@@ -440,7 +1254,40 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
             </span>
           </label>
           {selectedVisible.length > 0 && (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => applyStatus(selectedOrders, "confirmed")}
+                className="inline-flex items-center gap-1 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/20"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Confirm selected
+              </button>
+              <button
+                type="button"
+                onClick={() => setCourierOrders(selectedOrders)}
+                className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent"
+              >
+                <Truck className="h-3.5 w-3.5" aria-hidden="true" />
+                Send to courier
+              </button>
+              <div className="flex items-center gap-1.5">
+                <div className="w-32">
+                  <Select<OrderStatus>
+                    label="Bulk status"
+                    value={bulkStatus}
+                    options={ORDER_STATUS_OPTIONS.map((o) => ({ value: o.value as OrderStatus, label: o.label }))}
+                    onChange={setBulkStatus}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => applyStatus(selectedOrders, bulkStatus)}
+                  className="rounded-lg border border-border/80 bg-background px-2.5 py-1.5 text-xs font-medium hover:bg-accent"
+                >
+                  Apply
+                </button>
+              </div>
               <button type="button" onClick={() => setSelected([])} className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground">
                 Clear
               </button>
@@ -452,7 +1299,17 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
         </div>
 
         {data.orders.length === 0 ? (
-          <EmptyState icon={ShoppingCart} title="No orders yet" body="Orders appear here once customers check out." />
+          <EmptyState
+            icon={ShoppingCart}
+            title="No orders yet"
+            body="Orders appear here once customers check out, or create orders manually in bulk."
+            action={
+              <button type="button" onClick={() => setBulkOpen(true)} className={BUTTON.primary}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Create bulk order
+              </button>
+            }
+          />
         ) : visible.length === 0 ? (
           <EmptyState
             icon={ShoppingCart}
@@ -465,50 +1322,117 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
             }
           />
         ) : (
-          <Table head={["Order", "Customer", "Items", "Total", "Payment", "Status", ""]}>
-            {visible.map((o) => (
-              <Tr key={o.id}>
-                <Td>
-                  <label className="flex cursor-pointer items-center gap-3">
-                    <Checkbox checked={selected.includes(o.id)} onCheckedChange={() => toggleOne(o.id)} aria-label={`Select order ${o.orderNumber}`} />
-                    <span className="min-w-0">
-                      <span className="block font-semibold">{o.orderNumber}</span>
-                      <span className="block text-xs text-muted-foreground">{formatDisplayDate(o.createdAt)}</span>
+          <Table head={["Order", "Customer", "Items", "Total", "Payment", "Courier", "Status", ""]}>
+            {visible.map((o) => {
+              const sh = shipmentFor(o.id);
+              return (
+                <Tr key={o.id}>
+                  <Td>
+                    <label className="flex cursor-pointer items-center gap-3">
+                      <Checkbox checked={selected.includes(o.id)} onCheckedChange={() => toggleOne(o.id)} aria-label={`Select order ${o.orderNumber}`} />
+                      <span className="min-w-0">
+                        <span className="block font-semibold">{o.orderNumber}</span>
+                        <span className="block text-xs text-muted-foreground">{formatDisplayDate(o.createdAt)}</span>
+                      </span>
+                    </label>
+                  </Td>
+                  <Td label="Customer">
+                    <span className="min-w-0 text-right">
+                      <span className="block font-medium">{o.customer}</span>
+                      <span className="block text-xs text-muted-foreground">{o.city}</span>
                     </span>
-                  </label>
-                </Td>
-                <Td label="Customer">
-                  <span className="min-w-0 text-right">
-                    <span className="block font-medium">{o.customer}</span>
-                    <span className="block text-xs text-muted-foreground">{o.city}</span>
-                  </span>
-                </Td>
-                <Td label="Items" className="tabular-nums">{o.items.reduce((s, i) => s + i.quantity, 0)}</Td>
-                <Td label="Total" className="tabular-nums font-medium">{formatPrice(o.totalMinor, o.currency)}</Td>
-                <Td label="Payment">
-                  <span className="flex flex-col items-end gap-1">
-                    <Pill tone={PAYMENT_TONE[o.paymentStatus]}>{o.paymentStatus}</Pill>
-                    <span className="text-[11px] text-muted-foreground">{PAYMENT_METHOD_LABEL[o.paymentMethod]}</span>
-                  </span>
-                </Td>
-                <Td label="Status">
-                  <Pill tone={ORDER_TONE[o.status]}>{o.status}</Pill>
-                </Td>
-                <Td>
-                  <RowActions
-                    name={`order ${o.orderNumber}`}
-                    onEdit={() => setDrawerId(o.id)}
-                    onDelete={() => setPending([o])}
-                  />
-                </Td>
-              </Tr>
-            ))}
+                  </Td>
+                  <Td label="Items" className="tabular-nums">{o.items.reduce((s, i) => s + i.quantity, 0)}</Td>
+                  <Td label="Total" className="tabular-nums font-medium">{formatPrice(o.totalMinor, o.currency)}</Td>
+                  <Td label="Payment">
+                    <span className="flex flex-col items-end gap-1">
+                      <Pill tone={PAYMENT_TONE[o.paymentStatus]}>{o.paymentStatus}</Pill>
+                      <span className="text-[11px] text-muted-foreground">{PAYMENT_METHOD_LABEL[o.paymentMethod]}</span>
+                    </span>
+                  </Td>
+                  <Td label="Courier">
+                    {sh ? (
+                      <button
+                        type="button"
+                        onClick={() => setCourierOrders([o])}
+                        className="flex flex-col items-end gap-0.5 text-right hover:opacity-80"
+                        title="Update courier"
+                      >
+                        <Pill tone={SHIPMENT_TONE[sh.status]}>{sh.courier}</Pill>
+                        <span className="font-mono text-[11px] text-muted-foreground">{sh.trackingCode}</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setCourierOrders([o])}
+                        className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+                      >
+                        <Truck className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                        Add
+                      </button>
+                    )}
+                  </Td>
+                  <Td label="Status">
+                    <div className="flex flex-col items-end gap-1">
+                      <Pill tone={ORDER_TONE[o.status]}>{o.status}</Pill>
+                      {o.status === "pending" && (
+                        <button
+                          type="button"
+                          onClick={() => applyStatus([o], "confirmed")}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+                        >
+                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                          Confirm
+                        </button>
+                      )}
+                    </div>
+                  </Td>
+                  <Td>
+                    <RowActions
+                      name={`order ${o.orderNumber}`}
+                      onEdit={() => setDrawerId(o.id)}
+                      onDelete={() => setPending([o])}
+                    />
+                  </Td>
+                </Tr>
+              );
+            })}
           </Table>
         )}
       </Panel>
 
       <Sheet open={!!drawerOrder} title={drawerOrder ? `Order ${drawerOrder.orderNumber}` : "Order"} description={drawerOrder ? `${drawerOrder.customer} · placed ${formatDisplayDate(drawerOrder.createdAt)}` : undefined} onClose={() => setDrawerId(null)} width="max-w-2xl">
         {drawerOrder && <OrderDrawer key={drawerOrder.id} order={drawerOrder} data={data} update={update} onClose={() => setDrawerId(null)} />}
+      </Sheet>
+
+      <Sheet
+        open={bulkOpen}
+        title="Create bulk order"
+        description="Add multiple orders manually or paste CSV lines, optionally auto-confirm and assign to a courier."
+        onClose={() => setBulkOpen(false)}
+        width="max-w-3xl"
+      >
+        {bulkOpen && <BulkOrderSheet data={data} update={update} onClose={() => setBulkOpen(false)} />}
+      </Sheet>
+
+      <Sheet
+        open={courierOrders !== null}
+        title={courierOrders && courierOrders.length > 1 ? `Send ${courierOrders.length} orders to courier` : `Assign courier${courierOrders?.[0] ? ` · ${courierOrders[0].orderNumber}` : ""}`}
+        description="Pick a courier partner to dispatch these orders and generate tracking IDs."
+        onClose={() => setCourierOrders(null)}
+        width="max-w-xl"
+      >
+        {courierOrders && (
+          <SendToCourierSheet
+            orders={courierOrders}
+            data={data}
+            update={update}
+            onClose={() => {
+              setCourierOrders(null);
+              if (courierOrders.length > 1) setSelected([]);
+            }}
+          />
+        )}
       </Sheet>
 
       <ConfirmDialog
