@@ -603,19 +603,16 @@ function buildDockerCompose(projectName: string, database: "mongodb" | "postgres
   if (isS3) {
     lines.push(
       ``,
-      `  minio:`,
-      `    image: minio/minio:latest`,
-      `    container_name: ${safeName}-minio`,
+      `  s3:`,
+      `    image: chrislusf/seaweedfs:latest`,
+      `    container_name: ${safeName}-s3`,
       `    restart: always`,
-      `    command: server /data --console-address ":9001"`,
+      `    command: server -s3 -s3.port=9000 -dir=/data`,
       `    ports:`,
       `      - "9000:9000"`,
-      `      - "9001:9001"`,
-      `    environment:`,
-      `      MINIO_ROOT_USER: minioadmin`,
-      `      MINIO_ROOT_PASSWORD: minioadminpassword`,
+      `      - "8888:8888"`,
       `    volumes:`,
-      `      - minio_data:/data`
+      `      - s3_data:/data`
     );
   }
 
@@ -626,7 +623,7 @@ function buildDockerCompose(projectName: string, database: "mongodb" | "postgres
     lines.push(`  postgres_data:`);
   }
   if (isS3) {
-    lines.push(`  minio_data:`);
+    lines.push(`  s3_data:`);
   }
 
   return lines.join("\n") + "\n";
