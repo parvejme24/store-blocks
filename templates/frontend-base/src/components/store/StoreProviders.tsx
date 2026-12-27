@@ -1,7 +1,18 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useDispatch } from "react-redux";
 import { apiGet, apiPost, apiSend } from "@/lib/api";
+import {
+  addItem as reduxAddItem,
+  clearCart as reduxClearCart,
+  hydrateCart as reduxHydrateCart,
+  loadCartFromStorage,
+  removeItem as reduxRemoveItem,
+  saveCartToStorage,
+  syncGuestCartOnLogin,
+  updateQuantity as reduxUpdateQuantity
+} from "@/store/cartSlice";
 import type { TemplateProduct } from "@/templates/types";
 
 /* ---------- Base path: keeps product links inside the current theme site ---------- */
@@ -157,6 +168,7 @@ function DemoStoreProviders({
   catalog?: TemplateProduct[];
   children: React.ReactNode;
 }) {
+  const dispatch = useDispatch();
   const [stored, setStored] = useState<StoredItem[]>([]);
   const [ready, setReady] = useState(false);
   const [saved, setSaved] = useState<TemplateProduct[]>([]);
@@ -172,9 +184,21 @@ function DemoStoreProviders({
     writeStored(themeId, lines);
     writeWishlist(themeId, wishlistItems);
     setStored(lines);
+    dispatch(
+      reduxHydrateCart(
+        lines.map((item) => ({
+          productId: item.product.id,
+          name: item.product.name,
+          priceMinor: item.product.priceMinor,
+          currency: item.product.currency,
+          imageUrl: item.product.imageUrl,
+          quantity: item.quantity
+        }))
+      )
+    );
     setSaved(wishlistItems);
     setReady(true);
-  }, [themeId]);
+  }, [themeId, dispatch]);
 
   const wishlist = useMemo<WishlistContextValue>(() => {
     const commitSaved = (next: TemplateProduct[]) => {
@@ -219,6 +243,16 @@ function DemoStoreProviders({
       count: lines.reduce((sum, line) => sum + line.quantity, 0),
       subtotalMinor: lines.reduce((sum, line) => sum + line.product.priceMinor * line.quantity, 0),
       addItem: (product, quantity = 1) => {
+        dispatch(
+          reduxAddItem({
+            productId: product.id,
+            name: product.name,
+            priceMinor: product.priceMinor,
+            currency: product.currency,
+            imageUrl: product.imageUrl,
+            quantity
+          })
+        );
         commit((previous) => {
           const current = previous.find((item) => item.id === product.id);
           const nextQty = clampQuantity((current?.quantity ?? 0) + quantity, product);
@@ -228,14 +262,21 @@ function DemoStoreProviders({
         });
       },
       setQuantity: (productId, quantity) => {
+        dispatch(reduxUpdateQuantity({ productId, quantity }));
         commit(
           stored.map((item) => (item.id === productId ? { ...item, quantity: clampQuantity(quantity, item.product) } : item))
         );
       },
-      removeItem: (productId) => commit((previous) => previous.filter((item) => item.id !== productId)),
-      clear: () => commit([])
+      removeItem: (productId) => {
+        dispatch(reduxRemoveItem({ productId }));
+        commit((previous) => previous.filter((item) => item.id !== productId));
+      },
+      clear: () => {
+        dispatch(reduxClearCart());
+        commit([]);
+      }
     }),
-    [ready, lines, stored, commit]
+    [ready, lines, stored, commit, dispatch]
   );
 
   return (
@@ -258,6 +299,11 @@ function LiveStoreProviders({ children, themeId }: { children: React.ReactNode; 
   const queue = useRef(Promise.resolve());
 
   const refreshCart = useCallback(async () => {
+    const guestItems = loadCartFromStorage();
+    if (guestItems.length > 0) {
+      const merged = await syncGuestCartOnLogin(guestItems);
+      if (merged) saveCartToStorage([]);
+    }
     const result = await apiGet<CartLine[]>("/api/cart/products");
     if (!result.ok) { setError(result.message); return false; }
     setLines(result.data); return true;
