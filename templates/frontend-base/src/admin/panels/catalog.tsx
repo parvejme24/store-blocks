@@ -1241,6 +1241,7 @@ export function InventoryPanel({ data, update }: { data: DemoDataset; update: De
               <Select<"stock-asc" | "stock-desc" | "price-desc" | "margin-desc" | "name">
                 label="Sort inventory"
                 value={sortBy}
+                className="[&>span:first-child]:sr-only"
                 options={[
                   { value: "stock-asc", label: "Stock: Low to High" },
                   { value: "stock-desc", label: "Stock: High to Low" },
