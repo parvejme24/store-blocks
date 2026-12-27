@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
-import { Check, CheckCircle2, ChevronDown, Copy, Download, Minus, Plus, PackageCheck, Printer, Send, ShoppingCart, Ticket, Trash2, Truck } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, Copy, Download, Minus, MoreHorizontal, Plus, PackageCheck, Printer, Send, ShoppingCart, Ticket, Trash2, Truck } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import { formatDisplayDate, todayIso } from "@/lib/dates";
 import { downloadCsv, toCsv } from "@/lib/csv";
@@ -225,7 +225,7 @@ function calcOrderTotals(items: DemoOrderItem[], shippingMinor: number, discount
   return { subtotalMinor, taxMinor, totalMinor };
 }
 
-function OrderDrawer({ order, data, update, onClose }: { order: DemoOrder; data: DemoDataset; update: DemoUpdate; onClose: () => void }) {
+function OrderDrawer({ order, data, update, onClose, onDelete }: { order: DemoOrder; data: DemoDataset; update: DemoUpdate; onClose: () => void; onDelete?: () => void }) {
   const shipment = data.shipments.find((s) => s.orderId === order.id);
   const [items, setItems] = useState<DemoOrderItem[]>(order.items);
   const [itemError, setItemError] = useState<string | null>(null);
@@ -632,6 +632,12 @@ function OrderDrawer({ order, data, update, onClose }: { order: DemoOrder; data:
         </form>
       </div>
       <SheetFooter>
+        {onDelete && (
+          <button type="button" onClick={onDelete} className={`${BUTTON.danger} sm:mr-auto`}>
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Delete
+          </button>
+        )}
         <button
           type="button"
           onClick={() => printOrderInvoices([order], data, `Invoice ${order.orderNumber}`)}
@@ -1550,11 +1556,15 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
                       >
                         <Printer className="h-4 w-4" aria-hidden="true" />
                       </button>
-                      <RowActions
-                        name={`order ${o.orderNumber}`}
-                        onEdit={() => setDrawerId(o.id)}
-                        onDelete={() => setPending([o])}
-                      />
+                      <button
+                        type="button"
+                        onClick={() => setDrawerId(o.id)}
+                        title={`View order ${o.orderNumber} details`}
+                        aria-label={`View full details for order ${o.orderNumber}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                      </button>
                     </div>
                   </Td>
                 </Tr>
@@ -1565,7 +1575,20 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
       </Panel>
 
       <Sheet open={!!drawerOrder} title={drawerOrder ? `Order ${drawerOrder.orderNumber}` : "Order"} description={drawerOrder ? `${drawerOrder.customer} · placed ${formatDisplayDate(drawerOrder.createdAt)}` : undefined} onClose={() => setDrawerId(null)} width="max-w-2xl">
-        {drawerOrder && <OrderDrawer key={drawerOrder.id} order={drawerOrder} data={data} update={update} onClose={() => setDrawerId(null)} />}
+        {drawerOrder && (
+          <OrderDrawer
+            key={drawerOrder.id}
+            order={drawerOrder}
+            data={data}
+            update={update}
+            onClose={() => setDrawerId(null)}
+            onDelete={() => {
+              const target = drawerOrder;
+              setDrawerId(null);
+              setPending([target]);
+            }}
+          />
+        )}
       </Sheet>
 
       <Sheet
