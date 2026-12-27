@@ -110,7 +110,7 @@ jobs:
           test -f test-shop/frontend/.env.example
 
   service-health:
-    name: Service Parity Check (MongoDB / PostgreSQL / MinIO)
+    name: Service Parity Check (MongoDB / PostgreSQL / S3)
     needs: validate-and-test
     runs-on: ubuntu-latest
     services:
@@ -131,20 +131,30 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-      s3:
-        image: chrislusf/seaweedfs:latest
-        ports:
-          - 9000:9000
-        options: >-
-          --entrypoint /bin/sh -c "weed server -s3 -s3.port=9000 -dir=/data"
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Start S3-compatible SeaweedFS container
+        run: |
+          docker run -d --name seaweedfs-s3 \
+            -p 9000:9000 \
+            chrislusf/seaweedfs:latest \
+            server -s3 -s3.port=9000 -dir=/data
+
       - name: Verify MongoDB, PostgreSQL, and S3 (SeaweedFS) ports are reachable
         run: |
           nc -z localhost 27017
           nc -z localhost 5432
-          nc -z localhost 9000
+          for i in $(seq 1 30); do
+            if nc -z localhost 9000; then
+              echo "SeaweedFS S3 is reachable on port 9000"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "SeaweedFS S3 failed to become reachable on port 9000"
+          docker logs seaweedfs-s3
+          exit 1
 
