@@ -27,7 +27,7 @@
     "motion": "^12.4.7",
     "next": "^15.2.0",
     "react": "^19.0.0",
-    "react-day-picker": "^9.14.0",
+    "react-day-picker": "^10.0.3",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.54.2",
     "react-redux": "^9.2.0",
