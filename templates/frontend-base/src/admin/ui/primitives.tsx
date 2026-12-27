@@ -145,12 +145,12 @@ export function StatCard({
 
 export function Table({ head, children }: { head: string[]; children: React.ReactNode }) {
   return (
-    <div className="min-w-0 lg:overflow-hidden lg:rounded-xl lg:border lg:border-border/80">
-      <table className="block w-full text-left text-sm lg:table">
+    <div className="min-w-0 lg:overflow-x-auto lg:rounded-xl lg:border lg:border-border/80">
+      <table className="block w-full text-left text-sm lg:table lg:min-w-full">
         <thead className="hidden bg-muted/40 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground lg:table-header-group">
           <tr>
             {head.map((h, i) => (
-              <th key={`${h}-${i}`} scope="col" className="px-4 py-3 font-semibold">
+              <th key={`${h}-${i}`} scope="col" className="whitespace-nowrap px-3.5 py-3 font-semibold">
                 {h}
               </th>
             ))}
@@ -182,13 +182,13 @@ export function Tr({ children, labels = [], className = "", onClick }: { childre
 export function Td({ children, className = "", label }: { children: React.ReactNode; className?: string; label?: string }) {
   if (label) {
     return (
-      <td className={`flex min-w-0 items-center justify-between gap-4 border-t border-border/50 py-2.5 text-right first:border-t-0 lg:table-cell lg:border-0 lg:px-4 lg:py-3 lg:text-left lg:align-middle ${className}`}>
+      <td className={`flex min-w-0 items-center justify-between gap-4 border-t border-border/50 py-2.5 text-right first:border-t-0 lg:table-cell lg:border-0 lg:px-3.5 lg:py-3 lg:text-left lg:align-middle ${className}`}>
         <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground lg:hidden">{label}</span>
         <span className="flex min-w-0 max-w-[65%] flex-wrap items-center justify-end gap-2 lg:contents">{children}</span>
       </td>
     );
   }
-  return <td className={`block min-w-0 py-2 lg:table-cell lg:px-4 lg:py-3 lg:align-middle ${className}`}>{children}</td>;
+  return <td className={`block min-w-0 py-2 lg:table-cell lg:px-3.5 lg:py-3 lg:align-middle ${className}`}>{children}</td>;
 }
 
 export function EmptyRow({ colSpan, children }: { colSpan: number; children: React.ReactNode }) {

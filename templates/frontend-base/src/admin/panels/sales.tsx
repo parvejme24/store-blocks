@@ -1431,35 +1431,35 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
               const sh = shipmentFor(o.id);
               return (
                 <Tr key={o.id}>
-                  <Td>
+                  <Td className="lg:whitespace-nowrap">
                     <label className="flex cursor-pointer items-center gap-3">
                       <Checkbox checked={selected.includes(o.id)} onCheckedChange={() => toggleOne(o.id)} aria-label={`Select order ${o.orderNumber}`} />
                       <span className="min-w-0">
                         <span className="block font-semibold">{o.orderNumber}</span>
-                        <span className="block text-xs text-muted-foreground">{formatDisplayDate(o.createdAt)}</span>
+                        <span className="block whitespace-nowrap text-xs text-muted-foreground">{formatDisplayDate(o.createdAt)}</span>
                       </span>
                     </label>
                   </Td>
-                  <Td label="Customer">
-                    <span className="min-w-0 text-right">
-                      <span className="block font-medium">{o.customer}</span>
+                  <Td label="Customer" className="lg:whitespace-nowrap">
+                    <span className="flex min-w-0 flex-col items-end text-right lg:items-start lg:text-left">
+                      <span className="block max-w-[180px] truncate font-medium">{o.customer}</span>
                       <span className="block font-mono text-xs text-muted-foreground">{o.phone}</span>
                     </span>
                   </Td>
-                  <Td label="Items" className="tabular-nums">{o.items.reduce((s, i) => s + i.quantity, 0)}</Td>
-                  <Td label="Total" className="tabular-nums font-medium">{formatPrice(o.totalMinor, o.currency)}</Td>
-                  <Td label="Payment">
-                    <span className="flex flex-col items-end gap-1">
+                  <Td label="Items" className="tabular-nums lg:whitespace-nowrap">{o.items.reduce((s, i) => s + i.quantity, 0)}</Td>
+                  <Td label="Total" className="tabular-nums font-medium lg:whitespace-nowrap">{formatPrice(o.totalMinor, o.currency)}</Td>
+                  <Td label="Payment" className="lg:whitespace-nowrap">
+                    <span className="flex flex-col items-end gap-1 lg:items-start">
                       <Pill tone={PAYMENT_TONE[o.paymentStatus]}>{o.paymentStatus}</Pill>
                       <span className="text-[11px] text-muted-foreground">{PAYMENT_METHOD_LABEL[o.paymentMethod]}</span>
                     </span>
                   </Td>
-                  <Td label="Courier">
+                  <Td label="Courier" className="lg:whitespace-nowrap">
                     {sh ? (
                       <button
                         type="button"
                         onClick={() => setCourierOrders([o])}
-                        className="flex flex-col items-end gap-0.5 text-right hover:opacity-80"
+                        className="flex flex-col items-end gap-0.5 text-right hover:opacity-80 lg:items-start lg:text-left"
                         title="Update courier"
                       >
                         <Pill tone={SHIPMENT_TONE[sh.status]}>{sh.courier}</Pill>
@@ -1469,21 +1469,21 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
                       <button
                         type="button"
                         onClick={() => setCourierOrders([o])}
-                        className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-border/80 bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
                       >
                         <Truck className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                         Add
                       </button>
                     )}
                   </Td>
-                  <Td label="Status">
-                    <div className="flex flex-col items-end gap-1">
+                  <Td label="Status" className="lg:whitespace-nowrap">
+                    <div className="flex flex-col items-end gap-1 lg:items-start">
                       <Pill tone={ORDER_TONE[o.status]}>{o.status}</Pill>
                       {o.status === "pending" && (
                         <button
                           type="button"
                           onClick={() => applyStatus([o], "confirmed")}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+                          className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-primary hover:underline"
                         >
                           <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                           Confirm
@@ -1491,7 +1491,7 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
                       )}
                     </div>
                   </Td>
-                  <Td>
+                  <Td className="border-t border-border/50 pt-2.5 lg:border-0 lg:pt-3 lg:whitespace-nowrap">
                     <div className="flex items-center justify-end gap-1">
                       <button
                         type="button"
