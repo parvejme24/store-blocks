@@ -1,0 +1,21 @@
+{
+  "name": "landing-order",
+  "label": "Landing Order Form",
+  "description": "Single-page inline COD order form (name, phone, address, quantity) for product landing pages.",
+  "type": "feature",
+  "siteTypes": [
+    "landing",
+    "store"
+  ],
+  "dependsOn": [
+    "orders"
+  ],
+  "uses": [],
+  "env": [],
+  "frontend": {
+    "storefrontComponents": [
+      "LandingOrderForm"
+    ]
+  },
+  "since": "0.7.0"
+}

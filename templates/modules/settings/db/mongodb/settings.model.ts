@@ -9,6 +9,8 @@ export interface ISettingsDocument extends Document {
   phone: string;
   address: string;
   currency: string;
+  theme: "minimal" | "bold" | "elegant";
+  brandColor?: string | null;
   socialLinks: Record<string, string>;
   createdAt: Date;
   updatedAt: Date;
@@ -33,6 +35,8 @@ const SettingsSchema = new Schema<ISettingsDocument>(
     phone: { type: String, default: "+8801700000000" },
     address: { type: String, default: "Dhaka, Bangladesh" },
     currency: { type: String, default: "BDT" },
+    theme: { type: String, enum: ["minimal", "bold", "elegant"], default: "minimal" },
+    brandColor: { type: String, default: null },
     socialLinks: { type: Map, of: String, default: {} }
   },
   { timestamps: true }

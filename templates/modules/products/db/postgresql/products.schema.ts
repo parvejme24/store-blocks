@@ -16,6 +16,7 @@ export const products = pgTable("products", {
   variants: jsonb("variants").$type<ProductVariant[]>().notNull().default([]),
   categoryIds: jsonb("category_ids").$type<string[]>().notNull().default([]),
   isActive: boolean("is_active").notNull().default(true),
+  isFeatured: boolean("is_featured").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull()
 });

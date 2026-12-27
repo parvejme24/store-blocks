@@ -28,6 +28,8 @@ function toSettings(doc: ISettingsDocument): Settings {
     phone: obj.phone,
     address: obj.address,
     currency: obj.currency,
+    theme: (obj.theme as Settings["theme"]) || "minimal",
+    brandColor: obj.brandColor ?? null,
     socialLinks: obj.socialLinks ? Object.fromEntries(obj.socialLinks) : {},
     updatedAt: obj.updatedAt
   };

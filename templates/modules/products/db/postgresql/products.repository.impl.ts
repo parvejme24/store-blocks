@@ -26,6 +26,7 @@ function rowToProduct(row: ProductRow): Product {
     variants: (row.variants || []) as any,
     categoryIds: (row.categoryIds || []) as any,
     isActive: row.isActive,
+    isFeatured: row.isFeatured,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt
   };

@@ -11,6 +11,8 @@ export const settingsSchema = z.object({
   phone: z.string().default("+8801700000000"),
   address: z.string().default("Dhaka, Bangladesh"),
   currency: z.string().length(3).default("BDT"),
+  theme: z.enum(["minimal", "bold", "elegant"]).default("minimal"),
+  brandColor: z.string().regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, "Use a hex color like #0f172a").nullable().optional(),
   socialLinks: z.record(z.string()).default({}),
   updatedAt: z.coerce.date()
 });

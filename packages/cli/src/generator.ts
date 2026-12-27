@@ -232,6 +232,7 @@ export async function generateProject(
   const ENV_HINTS: Record<string, string> = {
     MONGODB_URI: "required: MongoDB Atlas -> Connect -> Drivers (or local docker-compose)",
     DATABASE_URL: "required: PostgreSQL connection URI (Neon, Supabase, or local docker-compose)",
+    AUTO_MIGRATE: "optional: set to true to run Drizzle migrations automatically on startup",
     JWT_ACCESS_SECRET: "required: long random string (at least 16 chars)",
     JWT_REFRESH_SECRET: "required: different long random string (at least 16 chars)",
     ADMIN_EMAIL: "required: first admin account email for seed:admin",

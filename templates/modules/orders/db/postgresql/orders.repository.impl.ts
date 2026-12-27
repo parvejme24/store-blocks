@@ -1,17 +1,30 @@
 import { db } from "../../db/connection.js";
-import { eq, and, sql, desc } from "drizzle-orm";
+import { eq, and, sql, desc, inArray } from "drizzle-orm";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Paginated, TxContext } from "../../shared/index.js";
 import {
   Order,
+  OrderItem,
   OrderStatus,
   PaymentStatus,
   OrderQuery
 } from "./orders.validation.js";
 import { OrderRepository, CreateOrderData } from "./orders.repository.js";
-import { orders, OrderRow } from "./orders.schema.js";
+import { orders, orderItems, OrderRow, OrderItemRow } from "./orders.schema.js";
 
-function rowToOrder(row: OrderRow): Order {
+function itemRowToDomain(row: OrderItemRow): OrderItem {
+  return {
+    productId: row.productId,
+    variantId: row.variantId ?? undefined,
+    name: row.name,
+    sku: row.sku,
+    priceMinor: row.priceMinor,
+    quantity: row.quantity,
+    subtotalMinor: row.subtotalMinor
+  };
+}
+
+function rowToOrder(row: OrderRow, items: OrderItem[]): Order {
   return {
     id: row.id,
     orderNumber: row.orderNumber,
@@ -21,7 +34,7 @@ function rowToOrder(row: OrderRow): Order {
     transactionId: row.transactionId || undefined,
     customer: row.customer,
     shippingAddress: row.shippingAddress,
-    items: row.items,
+    items,
     subtotalMinor: row.subtotalMinor,
     shippingMinor: row.shippingMinor,
     discountMinor: row.discountMinor,
@@ -38,6 +51,22 @@ export class PostgresOrderRepository implements OrderRepository {
 
   private resolveClient(tx?: TxContext): NodePgDatabase {
     return (tx as NodePgDatabase) || this.getDb();
+  }
+
+  private async loadItemsForOrders(client: NodePgDatabase, orderIds: string[]): Promise<Map<string, OrderItem[]>> {
+    const map = new Map<string, OrderItem[]>();
+    if (orderIds.length === 0) return map;
+    const rows = await client
+      .select()
+      .from(orderItems)
+      .where(inArray(orderItems.orderId, orderIds));
+
+    for (const row of rows) {
+      const list = map.get(row.orderId) ?? [];
+      list.push(itemRowToDomain(row));
+      map.set(row.orderId, list);
+    }
+    return map;
   }
 
   async findMany(query: OrderQuery): Promise<Paginated<Order>> {
@@ -67,11 +96,12 @@ export class PostgresOrderRepository implements OrderRepository {
       client.select({ count: sql<number>`count(*)` }).from(orders).where(whereClause)
     ]);
 
+    const itemsByOrder = await this.loadItemsForOrders(client, rows.map((r) => r.id));
     const total = Number(totalResult[0]?.count || 0);
     const totalPages = Math.ceil(total / limit) || 1;
 
     return {
-      items: rows.map(rowToOrder),
+      items: rows.map((row) => rowToOrder(row, itemsByOrder.get(row.id) ?? [])),
       page,
       limit,
       total,
@@ -85,7 +115,8 @@ export class PostgresOrderRepository implements OrderRepository {
     const rows = await client.select().from(orders).where(eq(orders.id, id)).limit(1);
     const row = rows[0];
     if (!row) return null;
-    return rowToOrder(row);
+    const itemsByOrder = await this.loadItemsForOrders(client, [row.id]);
+    return rowToOrder(row, itemsByOrder.get(row.id) ?? []);
   }
 
   async findByOrderNumber(orderNumber: string, tx?: TxContext): Promise<Order | null> {
@@ -93,7 +124,8 @@ export class PostgresOrderRepository implements OrderRepository {
     const rows = await client.select().from(orders).where(eq(orders.orderNumber, orderNumber)).limit(1);
     const row = rows[0];
     if (!row) return null;
-    return rowToOrder(row);
+    const itemsByOrder = await this.loadItemsForOrders(client, [row.id]);
+    return rowToOrder(row, itemsByOrder.get(row.id) ?? []);
   }
 
   async create(data: CreateOrderData, tx?: TxContext): Promise<Order> {
@@ -107,7 +139,6 @@ export class PostgresOrderRepository implements OrderRepository {
         paymentMethod: data.paymentMethod,
         customer: data.customer,
         shippingAddress: data.shippingAddress,
-        items: data.items,
         subtotalMinor: data.subtotalMinor,
         shippingMinor: data.shippingMinor,
         discountMinor: data.discountMinor,
@@ -117,7 +148,23 @@ export class PostgresOrderRepository implements OrderRepository {
       })
       .returning();
 
-    return rowToOrder(rows[0]!);
+    const orderRow = rows[0]!;
+    if (data.items.length > 0) {
+      await client.insert(orderItems).values(
+        data.items.map((item) => ({
+          orderId: orderRow.id,
+          productId: item.productId,
+          variantId: item.variantId ?? null,
+          name: item.name,
+          sku: item.sku,
+          priceMinor: item.priceMinor,
+          quantity: item.quantity,
+          subtotalMinor: item.subtotalMinor
+        }))
+      );
+    }
+
+    return rowToOrder(orderRow, data.items);
   }
 
   async updateStatus(id: string, status: OrderStatus, tx?: TxContext): Promise<Order | null> {
@@ -130,7 +177,8 @@ export class PostgresOrderRepository implements OrderRepository {
 
     const row = rows[0];
     if (!row) return null;
-    return rowToOrder(row);
+    const itemsByOrder = await this.loadItemsForOrders(client, [row.id]);
+    return rowToOrder(row, itemsByOrder.get(row.id) ?? []);
   }
 
   async updatePaymentStatus(
@@ -156,9 +204,9 @@ export class PostgresOrderRepository implements OrderRepository {
 
     const row = rows[0];
     if (!row) return null;
-    return rowToOrder(row);
+    const itemsByOrder = await this.loadItemsForOrders(client, [row.id]);
+    return rowToOrder(row, itemsByOrder.get(row.id) ?? []);
   }
 }
-
 
 export const orderRepository = new PostgresOrderRepository(() => db);

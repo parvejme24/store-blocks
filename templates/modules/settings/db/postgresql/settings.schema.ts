@@ -11,6 +11,8 @@ export const settings = pgTable("settings", {
   phone: text("phone").notNull().default("+8801700000000"),
   address: text("address").notNull().default("Dhaka, Bangladesh"),
   currency: varchar("currency", { length: 3 }).notNull().default("BDT"),
+  theme: varchar("theme", { length: 20 }).notNull().default("minimal"),
+  brandColor: varchar("brand_color", { length: 16 }),
   socialLinks: jsonb("social_links").$type<Record<string, string>>().notNull().default({}),
   updatedAt: timestamp("updated_at").defaultNow().notNull()
 });
