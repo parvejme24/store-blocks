@@ -40,13 +40,15 @@ export function createStorefrontRouter(repository = storefrontRepository): Route
     try { res.json({ success: true, data: await repository.getLanding(String(req.params.id)) ?? { content: null, published: null, revision: 0 } }); }
     catch (error) { next(error); }
   });
-  router.patch("/landing/:id", requireAdmin, validate({ params, body: z.object({ content: landingContentSchema, revision }) }), async (req, res, next) => {
+  const saveLandingHandler = async (req: any, res: any, next: any) => {
     try {
       const record = await repository.saveLanding(String(req.params.id), req.body.content, req.body.revision);
       if (!record) throw new AppError("CONTENT_CONFLICT", "This page was changed in another session. Reload before saving.", 409);
       res.json({ success: true, data: record });
     } catch (error) { next(error); }
-  });
+  };
+  router.patch("/landing/:id", requireAdmin, validate({ params, body: z.object({ content: landingContentSchema, revision }) }), saveLandingHandler);
+  router.put("/landing/:id", requireAdmin, validate({ params, body: z.object({ content: landingContentSchema, revision }) }), saveLandingHandler);
   router.post("/landing/:id/publish", requireAdmin, validate({ params, body: z.object({ revision }) }), async (req, res, next) => {
     try {
       const record = await repository.publishLanding(String(req.params.id), req.body.revision);

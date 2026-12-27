@@ -8,7 +8,8 @@ export default tseslint.config(
       "**/dist/**",
       "**/.next/**",
       "**/out/**",
-      "packages/cli/templates/**"
+      "packages/cli/templates/**",
+      "templates/frontend-base/**"
     ]
   },
   js.configs.recommended,

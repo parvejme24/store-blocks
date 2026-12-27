@@ -135,6 +135,13 @@ Pick the bump: `patch` for fixes, `minor` for new modules or features, `major` f
 - Changes to `payments/`, `storage/`, `auth/`, or `packages/cli/` need approval from a code owner.
 - We may ask for changes. That is normal and not a rejection.
 
+## Third-Party Dependency Policy
+
+Before adding any new npm package to a template or module:
+- Check bundle size, maintenance activity, and license compatibility (MIT/Apache-2.0/ISC preferred).
+- Scope optional dependencies strictly to the module or DB/storage/payment variant that needs them.
+- Explain in the PR description why existing dependencies or Node.js built-ins are not sufficient.
+
 ## Code of Conduct
 
 By participating, you agree to follow our [Code of Conduct](./CODE_OF_CONDUCT.md).

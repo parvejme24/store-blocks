@@ -17,6 +17,8 @@ function rowToSettings(row: SettingsRow): Settings {
     phone: row.phone,
     address: row.address,
     currency: row.currency,
+    theme: (row.theme as Settings["theme"]) || "minimal",
+    brandColor: row.brandColor ?? null,
     socialLinks: (row.socialLinks || {}) as any,
     updatedAt: row.updatedAt
   };
@@ -58,6 +60,8 @@ export class PostgresSettingsRepository implements SettingsRepository {
     if (input.phone !== undefined) updateValues.phone = input.phone;
     if (input.address !== undefined) updateValues.address = input.address;
     if (input.currency !== undefined) updateValues.currency = input.currency;
+    if (input.theme !== undefined) updateValues.theme = input.theme;
+    if (input.brandColor !== undefined) updateValues.brandColor = input.brandColor;
     if (input.socialLinks !== undefined) updateValues.socialLinks = input.socialLinks;
 
     const rows = await client

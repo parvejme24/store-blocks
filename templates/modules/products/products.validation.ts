@@ -30,6 +30,7 @@ export const productSchema = z.object({
   variants: z.array(productVariantSchema).default([]),
   categoryIds: z.array(z.string()).default([]),
   isActive: z.boolean().default(true),
+  isFeatured: z.boolean().default(false),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date()
 });
@@ -48,7 +49,8 @@ export const createProductSchema = z.object({
   images: z.array(storedFileSchema).default([]),
   variants: z.array(productVariantSchema).default([]),
   categoryIds: z.array(z.string()).default([]),
-  isActive: z.boolean().default(true)
+  isActive: z.boolean().default(true),
+  isFeatured: z.boolean().optional().default(false)
 });
 
 export type CreateProductInput = z.infer<typeof createProductSchema>;
@@ -64,6 +66,9 @@ export const productQuerySchema = paginationQuerySchema.extend({
   minPrice: z.coerce.number().int().min(0).optional(),
   maxPrice: z.coerce.number().int().min(0).optional(),
   inStock: z
+    .preprocess((val) => (val === "true" ? true : val === "false" ? false : val), z.boolean())
+    .optional(),
+  isFeatured: z
     .preprocess((val) => (val === "true" ? true : val === "false" ? false : val), z.boolean())
     .optional()
 });

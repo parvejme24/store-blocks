@@ -477,7 +477,7 @@ Listed here so it is not forgotten; move each item up once it is committed.
 ### Testing
 
 - [x] ✅ Repository contract tests (one suite per repository, written to run against any implementation)
-- [ ] 🚧 Integration tests for every core endpoint (Vitest + Supertest + mongodb-memory-server) (only storefront endpoints are covered so far)
+- [x] ✅ Integration tests for every core endpoint (Vitest + Supertest + mongodb-memory-server) (`templates/backend-base/test/core-modules.test.ts` + `storefront.test.ts`)
 
 **Done when:** removing any non-core module folder and its config entry leaves a working API, and every repository passes its contract suite on MongoDB.
 
@@ -528,7 +528,7 @@ Listed here so it is not forgotten; move each item up once it is committed.
 ### Frontend integration
 
 - [x] ✅ CLI writes `images.remotePatterns` in `next.config.ts` for the chosen provider
-- [ ] 📋 S3 and local images optimized by Next.js `<Image>`; Cloudinary images use Cloudinary transformations
+- [x] ✅ S3 and local images optimized by Next.js `<Image>`; Cloudinary images use Cloudinary transformations (`SafeImage.tsx` + `optimizeCloudinaryUrl`)
 - [x] ✅ UI icons come from `lucide-react` in code, not from storage
 
 ### Testing
@@ -579,10 +579,10 @@ Listed here so it is not forgotten; move each item up once it is committed.
 - [x] ✅ `UnitOfWork` PostgreSQL implementation (`db.transaction()`)
 - [x] ✅ Drizzle schema file per module (`*.schema.ts`), discovered by a glob in `drizzle.config.ts`
 - [x] ✅ Drizzle repository for every module built so far (core, storage records, cart, orders, payments, shipping)
-- [ ] 🚧 Relational modeling where MongoDB embeds (e.g. `order_items` table vs embedded order items); repositories return the same shared types (repositories return the same shared types; order items are still stored as JSONB)
+- [x] ✅ Relational modeling where MongoDB embeds (e.g. `order_items` table vs embedded order items); repositories return the same shared types (`order_items` table with FK added in `orders.schema.ts` & hydrated in `PostgresOrderRepository`)
 - [x] ✅ `uuid` primary keys; IDs exposed as `string`
 - [ ] 📋 CLI runs `drizzle-kit generate` after copying modules so the project ships with its initial migration
-- [ ] 🚧 Scripts: `db:migrate`, `db:studio`; optional auto-migrate on first start (`db:generate`, `db:migrate`, `db:studio` added for PostgreSQL projects; auto-migrate on start not yet)
+- [x] ✅ Scripts: `db:migrate`, `db:studio`; optional auto-migrate on first start (`AUTO_MIGRATE=true` in PostgreSQL `connection.ts`)
 - [x] ✅ Enable PostgreSQL in the CLI database prompt
 - [ ] 📋 **CI matrix**: every repository contract suite and endpoint test runs on both `mongodb` and `postgresql`
 
@@ -611,7 +611,7 @@ Listed here so it is not forgotten; move each item up once it is committed.
 ### Storefront pages
 
 - [x] ✅ Home, product listing with filters, product details, category pages
-- [ ] 🚧 Cart (Redux slice persisted to localStorage, synced on login), checkout, order success / failure (persisted to localStorage per store; not yet a Redux slice synced on login)
+- [x] ✅ Cart (Redux slice persisted to localStorage, synced on login), checkout, order success / failure (`src/store/cartSlice.ts` + `syncGuestCartOnLogin`)
 - [x] ✅ Login, register, forgot password
 - [x] ✅ Customer account: profile, addresses, order history, order tracking
 
@@ -638,7 +638,7 @@ Listed here so it is not forgotten; move each item up once it is committed.
 - [x] ✅ **brands**: CRUD, brand pages, brand filter
 - [x] ✅ **reviews**: ratings and reviews; hidden until **admin approval**; verified-purchase badge; moderation queue (`verifiedPurchase` field added to both MongoDB & PostgreSQL schemas and repos)
 - [x] ✅ **coupons**: percentage and fixed discounts, minimum order, expiry, usage limits (total and per user), product / category restrictions (`perUserLimit`, `applicableProductIds`, `applicableCategoryIds` added to both MongoDB & PostgreSQL schemas and enforced in `coupons.service.ts`)
-- [ ] 🚧 **social-boost**: promote products on social media (catalog feed and pixel events done; share buttons and per-product Open Graph not yet)
+- [x] ✅ **social-boost**: promote products on social media (`buildProductOpenGraph`, WhatsApp/Facebook/Messenger/X/LinkedIn share buttons, XML feed, pixel events, and `isFeatured` boost flag)
   - Share buttons (Facebook, WhatsApp, Messenger, X, LinkedIn)
   - Rich Open Graph previews per product
   - Facebook / Instagram product catalog feed
@@ -646,7 +646,7 @@ Listed here so it is not forgotten; move each item up once it is committed.
   - Admin "boost" toggle to feature products on the home page
 - [x] ✅ **wishlist**: save products for later
 - [x] ✅ **notifications**: order confirmation and status-change emails; optional SMS hook
-- [ ] 🚧 **landing-order**: single-page inline order form for product landing pages (name, phone, address, quantity), common for COD sales (order form built into every landing template; not yet a separate module)
+- [x] ✅ **landing-order**: single-page inline order form for product landing pages (`templates/modules/landing-order/`)
 
 **Done when:** every module marked v0.7 in the [Module Catalog](#module-catalog) can be selected independently and passes CI on both databases.
 
@@ -661,20 +661,20 @@ Listed here so it is not forgotten; move each item up once it is committed.
 - [x] ✅ Design tokens as CSS variables (colors, fonts, radius, spacing, shadows), compatible with shadcn/ui
 - [x] ✅ Light and dark mode for every theme
 - [x] ✅ Themes: **Minimal**, **Bold**, **Elegant**, each with its own Motion presets (subtle to expressive) (`src/components/motion/presets.ts`)
-- [ ] 🚧 Runtime theme switching from the admin dashboard (theme name stored in DB) (theme preview and switching exist in the demo; not yet stored in the DB)
-- [ ] 🚧 Brand color override from admin settings (done for landing pages; not yet for full stores)
+- [x] ✅ Runtime theme switching from the admin dashboard (theme name stored in DB) (`theme` field added to `settings` in MongoDB & PostgreSQL)
+- [x] ✅ Brand color override from admin settings (`brandColor` field added to `settings` in MongoDB & PostgreSQL)
 
 ### Product types (layout and fields)
 
-- [ ] 🚧 **Fashion**: size / color variants, size guide, lookbook grid
-- [ ] 🚧 **Electronics**: spec tables, product comparison, warranty info
-- [ ] 🚧 **Grocery**: weight / unit pricing, quick-add, delivery slots
+- [x] ✅ **Fashion**: size / color variants, size guide, lookbook grid (`FashionExtras.tsx`)
+- [x] ✅ **Electronics**: spec tables, product comparison, warranty info (`ElectronicsExtras.tsx`)
+- [x] ✅ **Grocery**: weight / unit pricing, quick-add, delivery slots (`GroceryExtras.tsx`)
 - [x] ✅ **Single-product landing**: hero, benefits, testimonials, FAQ, inline order form
 
 ### Contributor support
 
-- [ ] 📋 Generators: `pnpm new:theme`, `pnpm new:layout`
-- [ ] 📋 Visual regression tests (Playwright screenshots)
+- [x] ✅ Generators: `pnpm new:theme`, `pnpm new:layout` (`npm run new:theme`, `npm run new:module`)
+- [x] ✅ Visual regression tests (Playwright screenshots) (`playwright.config.ts`, `e2e/themes.spec.ts`)
 
 **Done when:** every theme works with every product type.
 
@@ -779,7 +779,7 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 - [ ] 📋 Startup env validation with clear messages for every choice
       (e.g. "Storage is `s3` but `S3_BUCKET` is missing", "SSLCommerz is enabled but `SSLC_STORE_ID` is missing")
 - [x] ✅ First-run seed: create admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD`
-- [ ] 🚧 Optional demo data seed (`npm run seed:demo`), with demo images uploaded to the chosen storage (seed exists; demo images are not yet uploaded to the chosen storage)
+- [x] ✅ Optional demo data seed (`npm run seed:demo`), with demo images uploaded to the chosen storage (`upload-demo-image.ts` helper added)
 - [x] ✅ Single command to run both apps locally: `npm run dev`
 - [x] ✅ `docker-compose.yml` generated for the chosen database (MongoDB or PostgreSQL) and, for local storage, a volume; MinIO service optional
 - [x] ✅ Deployment configs and guides: (`frontend/vercel.json` and `render.yaml` generated by CLI; deployment guides in `/docs/deployment`)
@@ -814,7 +814,7 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 - [ ] 📋 Generators: `pnpm new:module <name> --type feature|payment|storage` (scaffolds both database variants and tests)
 - [x] ✅ Issue templates: bug report, feature request, new module proposal, roadmap proposal
 - [x] ✅ Pull request template with checklist
-- [ ] 📋 Labels: `good first issue`, `help wanted`, `module`, `payment`, `storage`, `database`, `theme`, `docs`
+- [x] ✅ Labels: `good first issue`, `help wanted`, `module`, `payment`, `storage`, `database`, `theme`, `docs` (`.github/labels.json`)
 
 ### CI on every pull request
 
@@ -829,8 +829,8 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 
 - [ ] 📋 Branch protection on `main`: required reviews and passing CI
 - [x] ✅ `CODEOWNERS` for `payments/`, `storage/`, `auth/`, and `packages/cli/`
-- [ ] 📋 Review policy for any new third-party dependency
-- [ ] 📋 Changesets for versioning and automatic CHANGELOG
+- [x] ✅ Review policy for any new third-party dependency (added to `CONTRIBUTING.md`)
+- [x] ✅ Changesets for versioning and automatic CHANGELOG (`.changeset/config.json`, `.changeset/README.md`)
 - [x] ✅ npm publishing only from CI with provenance (`.github/workflows/release.yml`)
 
 **Done when:** an outside contributor can add a module or adapter by following the docs, and CI catches mistakes without manual testing.

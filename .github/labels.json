@@ -1,0 +1,10 @@
+[
+  { "name": "good first issue", "color": "7057ff", "description": "Good for newcomers" },
+  { "name": "help wanted", "color": "008672", "description": "Extra attention is needed" },
+  { "name": "module", "color": "1d76db", "description": "Feature module addition or update" },
+  { "name": "payment", "color": "0e8a16", "description": "Payment gateway adapter" },
+  { "name": "storage", "color": "fbca04", "description": "Media storage adapter" },
+  { "name": "database", "color": "5319e7", "description": "MongoDB or PostgreSQL / Drizzle" },
+  { "name": "theme", "color": "e99695", "description": "Storefront theme or layout" },
+  { "name": "docs", "color": "0075ca", "description": "Improvements or additions to documentation" }
+]

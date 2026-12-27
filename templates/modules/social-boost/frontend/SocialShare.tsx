@@ -25,6 +25,11 @@ export function SocialShare({ url, title }: SocialShareProps) {
       color: "hover:text-blue-600"
     },
     {
+      name: "Messenger",
+      href: `https://www.facebook.com/dialog/send?link=${encodedUrl}&redirect_uri=${encodedUrl}`,
+      color: "hover:text-sky-500"
+    },
+    {
       name: "X (Twitter)",
       href: `https://twitter.com/intent/tweet?text=${encodedTitle}&url=${encodedUrl}`,
       color: "hover:text-neutral-900 dark:hover:text-white"

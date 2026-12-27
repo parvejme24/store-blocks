@@ -15,6 +15,8 @@
     "format:check": "prettier --check \"packages/**/*.{ts,tsx,js,mjs,json}\"",
     "test": "npm run --workspaces --if-present test",
     "validate:manifests": "tsx packages/module-kit/src/validate-manifests.ts",
+    "new:module": "node scripts/new-module.mjs",
+    "new:theme": "node scripts/new-theme.mjs",
     "doctor": "node packages/cli/dist/index.js doctor"
   },
   "devDependencies": {

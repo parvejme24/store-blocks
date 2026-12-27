@@ -20,6 +20,7 @@ export interface IProductDocument extends Document {
   }>;
   categoryIds: string[];
   isActive: boolean;
+  isFeatured: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -58,7 +59,8 @@ const ProductSchema = new Schema<IProductDocument>(
     images: { type: [StoredFileSchema], default: [] },
     variants: { type: [ProductVariantSchema], default: [] },
     categoryIds: { type: [String], default: [], index: true },
-    isActive: { type: Boolean, default: true, index: true }
+    isActive: { type: Boolean, default: true, index: true },
+    isFeatured: { type: Boolean, default: false, index: true }
   },
   {
     timestamps: true

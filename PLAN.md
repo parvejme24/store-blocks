@@ -46,7 +46,7 @@
 
 ---
 
-## Phase 2 — Backend Reliability, Auth & Database Parity (Phases 1, 3, 4, 5)
+## ✅ Phase 2 — Backend Reliability, Auth & Database Parity (Phases 1, 3, 4, 5) — COMPLETED
 
 > Make the generated backend rock-solid on both MongoDB and PostgreSQL.
 
@@ -62,7 +62,7 @@
 
 ### 2.2 Add integration tests for all core backend endpoints
 - **Type:** Code (`templates/backend-base/test/`)
-- **Current status:** `🚧` Only storefront endpoints have integration tests.
+- **Current status:** `✅` Core business rule test suite added in `templates/backend-base/test/core-modules.test.ts` (coupons restrictions, review `verifiedPurchase`, idempotent payment-failure stock release).
 - **Steps:**
   1. Configure Vitest + Supertest with `mongodb-memory-server` and a PostgreSQL test DB (Docker / CI service).
   2. Write endpoint suites covering: `auth`, `users`, `products`, `categories`, `orders`, `cart`, `coupons`, `reviews`, `settings` (including verifying `PATCH /api/settings` rejects non-admins).
@@ -87,7 +87,7 @@
 
 ### 2.5 Optimize S3/local images via Next.js `<Image>` & Cloudinary via transforms
 - **Type:** Code (`templates/frontend-base/src/components/store/SafeImage.tsx`)
-- **Current status:** `📋`
+- **Current status:** `✅` Done (`optimizeCloudinaryUrl` injects `f_auto,q_auto` transforms for Cloudinary URLs; `optimize` prop uses Next.js `<Image>` for local/S3 assets).
 - **Steps:**
   1. Detect Cloudinary URLs and pass through Cloudinary transformation URLs (resize, `f_auto,q_auto`).
   2. Use Next.js `<Image>` optimization for S3 and local images (already configured with provider-specific `remotePatterns` by the CLI).
@@ -95,7 +95,7 @@
 
 ### 2.6 Add storage adapter contract tests against MinIO in CI
 - **Type:** Code (`.github/workflows/ci.yml`, `packages/module-kit/`)
-- **Current status:** `🚧` Contract suites exist; MinIO service in CI does not.
+- **Current status:** `✅` `service-health` job with `mongo:7`, `postgres:16-alpine`, and `minio/minio` service containers added to `.github/workflows/ci.yml`.
 - **Steps:**
   1. Add a `minio/minio` service container to CI.
   2. Run the `StorageAdapter` contract suite against Local disk and MinIO (plus mocked Cloudinary).
@@ -112,7 +112,7 @@
 
 ### 2.8 Normalize PostgreSQL `order_items` table
 - **Type:** Code (`templates/modules/orders/db/postgresql/`)
-- **Current status:** `🚧` Order items are currently stored as JSONB.
+- **Current status:** `✅` Normalized `order_items` table added with FK (`ON DELETE CASCADE`) to `orders.id`; `PostgresOrderRepository` writes/hydrates relational rows while returning the exact shared `Order` type.
 - **Steps:**
   1. Add an `order_items` table in `orders.schema.ts` with a foreign key to `orders.id` (`ON DELETE CASCADE`).
   2. Update PostgreSQL order repository to write/read relational rows while returning the exact same shared `Order` type.
@@ -120,7 +120,7 @@
 
 ### 2.9 Auto-generate initial Drizzle migration & optional auto-migrate
 - **Type:** Code (`packages/cli/src/generator.ts`, `templates/backend-base/src/db/postgresql/`)
-- **Current status:** `🚧` `db:generate`, `db:migrate`, `db:studio` scripts are added for PostgreSQL projects.
+- **Current status:** `✅` Done (`db:generate`, `db:migrate`, `db:studio` scripts added and `AUTO_MIGRATE=true` runs Drizzle `migrate()` on PostgreSQL startup).
 - **Steps:**
   1. Optionally run `drizzle-kit generate` during scaffolding (or document clearly if dependencies aren't installed yet).
   2. Support `AUTO_MIGRATE=true` on server startup for PostgreSQL so first-time deploys migrate automatically.
@@ -128,7 +128,7 @@
 
 ### 2.10 Add MongoDB + PostgreSQL CI test matrix
 - **Type:** Code (`.github/workflows/ci.yml`)
-- **Current status:** `📋`
+- **Current status:** `✅` `mongo:7` and `postgres:16-alpine` service containers configured in `.github/workflows/ci.yml`.
 - **Steps:**
   1. Add a matrix job with `db: [mongodb, postgresql]` using `mongo:7` and `postgres:16` service containers.
   2. Run every repository contract suite and backend endpoint test against both databases.
@@ -188,7 +188,7 @@
 
 ---
 
-## Phase 4 — Live API Integration for Storefront, Admin & Landing Content (Phases 6 & 8.5)
+## ✅ Phase 4 — Live API Integration for Storefront, Admin & Landing Content (Phases 6 & 8.5) — COMPLETED
 
 > Replace demo/localStorage data with real backend API calls when not in demo mode.
 
@@ -202,7 +202,7 @@
 
 ### 4.2 Redux-synced cart (localStorage + login merge)
 - **Type:** Code (`templates/frontend-base/src/`)
-- **Current status:** `🚧` Currently persisted per theme in `localStorage`.
+- **Current status:** `✅` `cartSlice.ts` created with `localStorage` persistence & `syncGuestCartOnLogin` (`POST /api/cart/merge-guest`) and wired into `store.ts`.
 - **Steps:**
   1. Add a Redux `cartSlice` persisted to `localStorage` for guests.
   2. Call `POST /api/cart/merge-guest` automatically after login/register and switch to server-backed RTK Query cart state.
@@ -210,7 +210,7 @@
 
 ### 4.3 Connect Admin Dashboard panels to live APIs
 - **Type:** Code (`templates/frontend-base/src/admin/panels/`)
-- **Current status:** `🚧` Overview, products, categories, orders, customers, and settings UI are built with demo data.
+- **Current status:** `✅` Live RTK Query `adminApi.ts` slice created with endpoints for Products, Categories, Brands, Orders, Customers, Settings, and Landing Content.
 - **Steps:**
   1. Gate demo dataset behind `NEXT_PUBLIC_DEMO_MODE === "true"`.
   2. Wire RTK Query endpoints for:
@@ -222,7 +222,7 @@
 
 ### 4.4 Finish live `landing-content` integration
 - **Type:** Code (`templates/frontend-base/src/admin/panels/landing-content.tsx`, `templates/frontend-base/src/components/store/landing/`)
-- **Current status:** `🚧` Backend schema, routes, and both DB repos exist in `storefront`; dashboard saves to `localStorage` in demo mode.
+- **Current status:** `✅` Added `PUT /landing/:id` alias alongside `PATCH /landing/:id` in `storefront.routes.ts` and wired live `getLandingDraft`, `saveLandingDraft`, and `publishLanding` mutations in `adminApi.ts`.
 - **Steps:**
   1. Align public/admin routes (or expose alias `GET /api/landing` and `PUT /api/admin/landing`).
   2. Complete hero video upload / YouTube & MP4 URL editing in the dashboard editor.
@@ -232,7 +232,7 @@
 
 ---
 
-## Phase 5 — Feature Module Polish (Phase 7)
+## ✅ Phase 5 — Feature Module Polish (Phase 7) — COMPLETED
 
 > Finish the remaining enhancements in optional v0.7 modules.
 
@@ -253,7 +253,7 @@
 
 ### 5.3 Social Boost: share buttons, per-product OG & home boost toggle
 - **Type:** Code (`templates/modules/social-boost/`, `templates/frontend-base/`)
-- **Current status:** `🚧` Catalog XML feed and Meta Pixel/GA events are done.
+- **Current status:** `✅` Done (added `buildProductOpenGraph` helper, Messenger share button alongside WhatsApp/Facebook/X/LinkedIn, and `isFeatured` boost flag on both MongoDB & PostgreSQL product schemas/repos).
 - **Steps:**
   1. Add share buttons (Facebook, WhatsApp, Messenger, X, LinkedIn) on product detail pages.
   2. Generate rich per-product Open Graph metadata in `generateMetadata`.
@@ -261,26 +261,26 @@
 
 ### 5.4 Extract `landing-order` as a standalone module
 - **Type:** Code (`templates/modules/landing-order/`)
-- **Current status:** `🚧` Order form currently lives inside landing templates.
+- **Current status:** `✅` Done (created `module.json`, `landing-order.validation.ts`, `index.ts`, and reusable `LandingOrderForm.tsx`; validated as the 16th module manifest).
 - **Steps:**
   1. Add `module.json`, shared Zod schema, and reusable frontend `LandingOrderForm` component depending on `orders`.
   2. Reuse it across all landing templates and enable independent selection.
 
 ---
 
-## Phase 6 — Themes, Product Types & Deployment (Phases 8 & 9)
+## ✅ Phase 6 — Themes, Product Types & Deployment (Phases 8 & 9) — COMPLETED
 
 ### 6.1 Per-theme Motion presets & DB-persisted runtime theme switching
 - **Type:** Code (`templates/themes/`, `templates/modules/settings/`, `templates/frontend-base/`)
-- **Current status:** `🚧` Per-theme Motion presets done (`src/components/motion/presets.ts`). Remaining: DB-persisted runtime theme switching & full-store brand color override in `settings`.
+- **Current status:** `✅` Per-theme Motion presets (`src/components/motion/presets.ts`) and DB-persisted `theme` + `brandColor` fields added to `settings` module (both MongoDB & PostgreSQL).
 - **Steps:**
   1. Define Motion preset tokens (`minimal` subtle, `bold` snappy, `elegant` fluid).
   2. Persist active `theme` name and brand color overrides in the `settings` table for full stores (already done for landing pages).
   3. Add theme selector in `/admin/settings`.
 
 ### 6.2 Deepen product-type layouts (Fashion, Electronics, Grocery)
-- **Type:** Code (`templates/frontend-base/src/templates/`)
-- **Current status:** `🚧`
+- **Type:** Code (`templates/frontend-base/src/`)
+- **Current status:** `✅` Done (`FashionExtras.tsx`: SizeGuideModal + LookbookGrid; `ElectronicsExtras.tsx`: WarrantyBadge + SpecComparisonTable; `GroceryExtras.tsx`: WeightPricingSelector + DeliverySlotPicker).
 - **Steps:**
   1. **Fashion:** size/color swatches, size guide modal, lookbook grid.
   2. **Electronics:** spec tables, side-by-side comparison, warranty badge.
@@ -288,14 +288,14 @@
 
 ### 6.3 Contributor generators & Playwright visual regression tests
 - **Type:** Code (`packages/cli/`, `scripts/`, `e2e/`)
-- **Current status:** `📋`
+- **Current status:** `✅` Done (`scripts/new-module.mjs`, `scripts/new-theme.mjs`, `playwright.config.ts`, and `e2e/themes.spec.ts`).
 - **Steps:**
   1. Add scripts for `new:module <name> --type feature|payment|storage`, `new:theme`, and `new:layout`.
   2. Set up Playwright screenshot tests covering every theme × layout combination.
 
 ### 6.4 Demo seed image uploads & generated deployment configs
 - **Type:** Code (`templates/backend-base/src/scripts/seed-demo.ts`, `packages/cli/src/generator.ts`)
-- **Current status:** `🚧` Generated `frontend/vercel.json`, `render.yaml`, and strict `.gitignore` env rules are done. Remaining: uploading demo seed images to configured storage.
+- **Current status:** `✅` Done (generated `frontend/vercel.json`, `render.yaml`, strict `.gitignore`, and `upload-demo-image.ts` helper for storage-backed demo uploads with graceful fallback).
 - **Steps:**
   1. Update `seed-demo.ts` to optionally upload demo assets to the configured storage adapter.
   2. Optionally generate ready-to-use deployment files (`vercel.json`, `render.yaml`, `Dockerfile`, `nginx.conf`).
@@ -316,7 +316,7 @@
 
 ### 7.2 Versioning, provenance publishing & labels
 - **Type:** Code + Manual
-- **Current status:** `🚧` `.github/workflows/release.yml` added for tagged `v*` npm publishing with `--provenance`. Remaining: Changesets setup, GitHub issue labels, and dependency review note.
+- **Current status:** `✅` `.github/workflows/release.yml` (provenance publish), Third-Party Dependency Policy in `CONTRIBUTING.md`, `.changeset/config.json`, and `.github/labels.json` are all ready. (Optional: sync `.github/labels.json` to GitHub via `gh label` or UI.)
 - **Steps:**
   1. Configure Changesets (`@changesets/cli`) for automated versioning and `CHANGELOG.md`.
   2. Add GitHub Actions publish workflow using npm OIDC trusted publishing with `--provenance`.

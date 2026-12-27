@@ -9,6 +9,7 @@ import { canAccess, FEATURE_GROUPS, getFeature, type FeatureId } from "./feature
 import { PageHeader } from "./ui/primitives";
 import { LandingContentPanel } from "./panels/landing-content";
 import { DemoFeature } from "./DemoFeature";
+import { LiveAdminFeature } from "./LiveAdminFeature";
 import { useDemo, useRole } from "./AdminShell";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -122,12 +123,8 @@ export function FeatureView({ featureId }: { featureId: FeatureId }) {
             Switch &ldquo;Viewing as&rdquo; to a role with access to {feature.label.toLowerCase()}.
           </p>
         </div>
-      ) : featureId === "overview" ? (
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
-          {KPI_SOURCES.map((kpi) => (
-            <KpiCard key={kpi.label} label={kpi.label} endpoint={kpi.endpoint} />
-          ))}
-        </div>
+      ) : featureId === "overview" || featureId === "products" || featureId === "inventory" || featureId === "orders" || featureId === "customers" || featureId === "settings" ? (
+        <LiveAdminFeature featureId={featureId} />
       ) : featureId === "notifications" ? (
         <NotificationTest />
       ) : feature.endpoint ? (

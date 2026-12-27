@@ -395,6 +395,12 @@ export function LandingContentPanel() {
           const published = await apiPost<LandingRecord>(`/api/storefront/landing/${id}/publish`, { revision: next.revision });
           if (!published.ok) throw new Error(published.message);
           next = published.data;
+          // Refresh the live SSR landing page immediately after publish.
+          void fetch("/api/revalidate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ path: "/", id })
+          }).catch(() => {});
         }
       }
       setRecord(next); setContent(parsed.data); setSavedJson(JSON.stringify(parsed.data));

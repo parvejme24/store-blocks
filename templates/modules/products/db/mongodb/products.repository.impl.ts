@@ -36,6 +36,7 @@ function toProduct(doc: IProductDocument): Product {
     })),
     categoryIds: (obj.categoryIds || []).map((c: any) => c.toString()),
     isActive: obj.isActive,
+    isFeatured: Boolean(obj.isFeatured),
     createdAt: obj.createdAt,
     updatedAt: obj.updatedAt
   };
