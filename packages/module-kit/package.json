@@ -28,7 +28,7 @@
     "test": "tsx src/validate-manifests.ts"
   },
   "dependencies": {
-    "zod": "^3.24.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "typescript": "^5.8.2"
