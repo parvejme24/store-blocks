@@ -1,22 +1,54 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
-import { Mail, MapPin, Phone, ShieldCheck, UserPlus, Users } from "lucide-react";
+import { Check, ChevronDown, Crown, Mail, MapPin, Phone, ShieldCheck, UserPlus, Users } from "lucide-react";
 import { Select } from "@/components/ui/Select";
-import { ROLE_OPTIONS, customerSchema, newId, useEntityForm, PAYMENT_METHOD_LABEL } from "../demo/schemas";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu";
+import { MEMBERSHIP_OPTIONS, ROLE_OPTIONS, customerSchema, newId, useEntityForm, PAYMENT_METHOD_LABEL } from "../demo/schemas";
 import { OrderTimeline } from "@/components/store/OrderTimeline";
 import { orderTimelineSteps } from "@/lib/order-timeline";
 import { formatDisplayDate } from "@/lib/dates";
 import { ORDER_TONE, PAYMENT_TONE } from "./sales";
-import type { DemoCustomer, DemoDataset, DemoUpdate, UserRole } from "../demo/dataset";
+import type { DemoCustomer, DemoDataset, DemoUpdate, MembershipTier, UserRole } from "../demo/dataset";
 import { BUTTON, ConfirmDialog, EmptyRow, EmptyState, Field, INPUT, Panel, Pill, RowActions, Sheet, SheetFooter, StatCard, Table, Td, TEXTAREA, Toolbar, Tr, Toggle, type Tone } from "../ui/primitives";
 import { formatPrice } from "@/lib/format";
 
 
 const ROLE_TONE: Record<UserRole, Tone> = { customer: "neutral", manager: "info", staff: "warn" };
 
-type UserValues = { name: string; email: string; phone: string; city: string; address: string; role: UserRole; active: boolean };
+const MEMBERSHIP_BADGE_CLASS: Record<MembershipTier, string> = {
+  standard: "border-border bg-muted/60 text-muted-foreground hover:bg-muted",
+  silver: "border-slate-400/40 bg-slate-500/12 text-slate-700 hover:bg-slate-500/20 dark:text-slate-300",
+  gold: "border-amber-500/40 bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 dark:text-amber-400",
+  premium: "border-violet-500/40 bg-violet-500/15 text-violet-700 hover:bg-violet-500/25 dark:text-violet-300",
+  elite: "border-rose-500/40 bg-rose-500/15 text-rose-700 hover:bg-rose-500/25 dark:text-rose-300"
+};
+
+const MEMBERSHIP_DOT_CLASS: Record<MembershipTier, string> = {
+  standard: "bg-muted-foreground",
+  silver: "bg-slate-400",
+  gold: "bg-amber-500",
+  premium: "bg-violet-500",
+  elite: "bg-rose-500"
+};
+
+type UserValues = {
+  name: string;
+  email: string;
+  phone: string;
+  city: string;
+  address: string;
+  role: UserRole;
+  membership: MembershipTier;
+  active: boolean;
+};
 
 function UserForm({
   existing,
@@ -37,6 +69,7 @@ function UserForm({
       city: existing?.city ?? "",
       address: existing?.address ?? "",
       role: existing?.role ?? "customer",
+      membership: existing?.membership ?? "standard",
       active: existing?.active ?? true
     },
     customerSchema
@@ -53,6 +86,7 @@ function UserForm({
       city: v.city.trim(),
       address: v.address.trim(),
       role: v.role,
+      membership: v.membership,
       active: v.active,
       currency: existing?.currency ?? data.settings.currency,
       joined: existing?.joined ?? new Date().toISOString().slice(0, 10)
@@ -86,6 +120,14 @@ function UserForm({
               onChange={(v) => set("role", v)}
             />
           </Field>
+          <Field control>
+            <Select<MembershipTier>
+              label="Membership tier"
+              value={values.membership}
+              options={MEMBERSHIP_OPTIONS.map((m) => ({ value: m.value as MembershipTier, label: m.label, description: m.description }))}
+              onChange={(v) => set("membership", v)}
+            />
+          </Field>
         </div>
         <Toggle
           checked={values.active}
@@ -105,6 +147,9 @@ function UserForm({
 export function PeoplePanel({ data, update }: { data: DemoDataset; update: DemoUpdate }) {
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("all");
+  const [tier, setTier] = useState<"all" | MembershipTier>("all");
+  const [selected, setSelected] = useState<string[]>([]);
+  const [bulkTier, setBulkTier] = useState<MembershipTier>("gold");
   const [sheet, setSheet] = useState<{ mode: "new" } | { mode: "edit"; id: string } | null>(null);
   const [pending, setPending] = useState<DemoCustomer | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -115,13 +160,40 @@ export function PeoplePanel({ data, update }: { data: DemoDataset; update: DemoU
     const mine = data.orders.filter((o) => o.customerId === id);
     return { count: mine.length, spent: mine.filter((o) => o.status !== "cancelled").reduce((s, o) => s + o.totalMinor, 0) };
   };
-  const visible = data.customers.filter(
-    (c) =>
-      (role === "all" || c.role === role) &&
-      (c.name.toLowerCase().includes(query.toLowerCase()) || c.email.toLowerCase().includes(query.toLowerCase()))
-  );
+
+  const baseFiltered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return data.customers
+      .filter((c) => role === "all" || c.role === role)
+      .filter((c) => !q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q));
+  }, [data.customers, role, query]);
+
+  const tierCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: baseFiltered.length };
+    for (const m of MEMBERSHIP_OPTIONS) counts[m.value] = 0;
+    for (const c of baseFiltered) counts[c.membership] = (counts[c.membership] ?? 0) + 1;
+    return counts;
+  }, [baseFiltered]);
+
+  const visible = baseFiltered.filter((c) => tier === "all" || c.membership === tier);
+  const visibleIds = visible.map((c) => c.id);
+  const selectedVisible = selected.filter((id) => visibleIds.includes(id));
+  const allChecked = visible.length > 0 && selectedVisible.length === visible.length;
+  const someChecked = selectedVisible.length > 0 && !allChecked;
+  const toggleAll = () => setSelected(allChecked ? [] : visibleIds);
+  const toggleOne = (id: string) => setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+
+  function setMembership(ids: string[], next: MembershipTier) {
+    const setIds = new Set(ids);
+    update((d) => ({
+      ...d,
+      customers: d.customers.map((c) => (setIds.has(c.id) ? { ...c, membership: next } : c))
+    }));
+  }
+
   const editing = sheet?.mode === "edit" ? data.customers.find((c) => c.id === sheet.id) : undefined;
   const active = data.customers.filter((c) => c.active).length;
+  const vipCount = data.customers.filter((c) => c.membership === "elite" || c.membership === "premium" || c.membership === "gold").length;
 
   function save(user: DemoCustomer) {
     update((d) => ({
@@ -140,13 +212,13 @@ export function PeoplePanel({ data, update }: { data: DemoDataset; update: DemoU
       <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
         <StatCard label="Users" value={String(data.customers.length)} icon={Users} />
         <StatCard label="Active" value={String(active)} hint={`${data.customers.length - active} suspended`} />
+        <StatCard label="VIP Members" value={String(vipCount)} hint="Gold, Premium & Elite" icon={Crown} />
         <StatCard label="Team" value={String(data.customers.filter((c) => c.role !== "customer").length)} hint="Managers and staff" icon={ShieldCheck} />
-        <StatCard label="Repeat buyers" value={String(data.customers.filter((c) => stats(c.id).count > 1).length)} hint="Two or more orders" />
       </div>
 
       <Panel
-        title="Users"
-        description="Customers, managers and staff. Roles decide what each person can open in this dashboard."
+        title="Users & Memberships"
+        description="Separate customers into Standard, Silver, Gold, Premium, and Elite tiers individually or in bulk."
         action={
           <button type="button" onClick={() => setSheet({ mode: "new" })} className={BUTTON.primary}>
             <UserPlus className="h-4 w-4" aria-hidden="true" />
@@ -154,7 +226,39 @@ export function PeoplePanel({ data, update }: { data: DemoDataset; update: DemoU
           </button>
         }
       >
-        <Toolbar search={query} onSearch={setQuery} placeholder="Search name or email">
+        {/* Membership tier tabs */}
+        <div role="tablist" aria-label="Membership tier" className="flex w-full gap-1.5 overflow-x-auto pb-1">
+          {[{ value: "all" as const, label: "All members" }, ...MEMBERSHIP_OPTIONS.map((m) => ({ value: m.value as MembershipTier, label: m.label }))].map((tab) => {
+            const activeTab = tier === tab.value;
+            const count = tierCounts[tab.value] ?? 0;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                role="tab"
+                aria-selected={activeTab}
+                onClick={() => setTier(tab.value)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  activeTab
+                    ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                    : "border-border/80 bg-background/40 text-muted-foreground hover:bg-accent hover:text-foreground"
+                }`}
+              >
+                {tab.value !== "all" && <span className={`h-2 w-2 rounded-full ${activeTab ? "bg-primary-foreground" : MEMBERSHIP_DOT_CLASS[tab.value]}`} aria-hidden="true" />}
+                <span>{tab.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums leading-none ${
+                    activeTab ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <Toolbar search={query} onSearch={setQuery} placeholder="Search name, email, or phone">
           <div className="w-44">
             <Select<string>
               label="Role filter"
@@ -165,29 +269,102 @@ export function PeoplePanel({ data, update }: { data: DemoDataset; update: DemoU
           </div>
         </Toolbar>
 
+        {/* Bulk membership bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/80 bg-background/40 px-4 py-2.5 text-sm">
+          <label className="flex cursor-pointer items-center gap-3">
+            <Checkbox checked={allChecked ? true : someChecked ? "indeterminate" : false} onCheckedChange={toggleAll} aria-label="Select all shown users" />
+            <span className="text-muted-foreground">
+              {selectedVisible.length > 0 ? `${selectedVisible.length} selected` : `${visible.length} ${visible.length === 1 ? "user" : "users"} shown`}
+            </span>
+          </label>
+          {selectedVisible.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="w-36">
+                <Select<MembershipTier>
+                  label="Set membership"
+                  value={bulkTier}
+                  options={MEMBERSHIP_OPTIONS.map((m) => ({ value: m.value as MembershipTier, label: m.label }))}
+                  onChange={setBulkTier}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setMembership(selectedVisible, bulkTier);
+                  setSelected([]);
+                }}
+                className="inline-flex items-center gap-1 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/20"
+              >
+                <Crown className="h-3.5 w-3.5" aria-hidden="true" />
+                Assign {bulkTier}
+              </button>
+              <button type="button" onClick={() => setSelected([])} className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground">
+                Clear
+              </button>
+            </div>
+          )}
+        </div>
+
         {data.customers.length === 0 ? (
           <EmptyState icon={Users} title="No users yet" body="Users appear here after they create an account or place an order." />
         ) : (
-          <Table head={["User", "Location", "Orders", "Spent", "Role", "Status", ""]}>
-            {visible.length === 0 && <EmptyRow colSpan={7}>No users match these filters.</EmptyRow>}
+          <Table head={["User", "Location", "Orders", "Spent", "Membership", "Role", "Status", ""]}>
+            {visible.length === 0 && <EmptyRow colSpan={8}>No users match these filters.</EmptyRow>}
             {visible.map((c) => {
               const s = stats(c.id);
               return (
                 <Tr key={c.id}>
-                  <Td>
-                    <p className="font-medium">{c.name}</p>
-                    <p className="text-xs text-muted-foreground">{c.email}</p>
+                  <Td className="lg:whitespace-nowrap">
+                    <label className="flex cursor-pointer items-center gap-3">
+                      <Checkbox checked={selected.includes(c.id)} onCheckedChange={() => toggleOne(c.id)} aria-label={`Select ${c.name}`} />
+                      <span className="min-w-0">
+                        <span className="block font-medium">{c.name}</span>
+                        <span className="block text-xs text-muted-foreground">{c.email}</span>
+                      </span>
+                    </label>
                   </Td>
-                  <Td>
-                    <p className="text-sm">{c.city}</p>
-                    <p className="text-xs text-muted-foreground">{c.phone}</p>
+                  <Td label="Location" className="lg:whitespace-nowrap">
+                    <span className="flex flex-col items-end text-right lg:items-start lg:text-left">
+                      <span className="block text-sm">{c.city}</span>
+                      <span className="block font-mono text-xs text-muted-foreground">{c.phone}</span>
+                    </span>
                   </Td>
-                  <Td className="tabular-nums">{s.count}</Td>
-                  <Td className="tabular-nums">{formatPrice(s.spent, c.currency)}</Td>
-                  <Td>
+                  <Td label="Orders" className="tabular-nums lg:whitespace-nowrap">{s.count}</Td>
+                  <Td label="Spent" className="tabular-nums font-medium lg:whitespace-nowrap">{formatPrice(s.spent, c.currency)}</Td>
+                  <Td label="Membership" className="lg:whitespace-nowrap">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={`Change membership tier for ${c.name}`}
+                          className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-semibold capitalize outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${MEMBERSHIP_BADGE_CLASS[c.membership]}`}
+                        >
+                          <span className={`h-1.5 w-1.5 rounded-full ${MEMBERSHIP_DOT_CLASS[c.membership]}`} aria-hidden="true" />
+                          <span>{c.membership}</span>
+                          <ChevronDown className="h-3 w-3 opacity-70" aria-hidden="true" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start" className="w-40">
+                        {MEMBERSHIP_OPTIONS.map((m) => (
+                          <DropdownMenuItem
+                            key={m.value}
+                            onSelect={() => setMembership([c.id], m.value as MembershipTier)}
+                            className="flex cursor-pointer items-center justify-between gap-2 text-xs font-medium"
+                          >
+                            <span className="flex items-center gap-2">
+                              <span className={`h-2 w-2 rounded-full ${MEMBERSHIP_DOT_CLASS[m.value as MembershipTier]}`} aria-hidden="true" />
+                              {m.label}
+                            </span>
+                            {c.membership === m.value && <Check className="h-3.5 w-3.5 text-primary" aria-hidden="true" />}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </Td>
+                  <Td label="Role" className="lg:whitespace-nowrap">
                     <Pill tone={ROLE_TONE[c.role]}>{c.role}</Pill>
                   </Td>
-                  <Td>
+                  <Td label="Status" className="lg:whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => update((d) => ({ ...d, customers: d.customers.map((x) => (x.id === c.id ? { ...x, active: !x.active } : x)) }))}
@@ -197,7 +374,7 @@ export function PeoplePanel({ data, update }: { data: DemoDataset; update: DemoU
                       <Pill tone={c.active ? "good" : "bad"}>{c.active ? "Active" : "Suspended"}</Pill>
                     </button>
                   </Td>
-                  <Td className="w-20">
+                  <Td className="w-20 lg:whitespace-nowrap">
                     <RowActions name={c.name} onView={() => setDetailId(c.id)} onEdit={() => setSheet({ mode: "edit", id: c.id })} onDelete={() => setPending(c)} />
                   </Td>
                 </Tr>
@@ -267,7 +444,11 @@ export function CustomerDetail({ customer, data, onEdit }: { customer: DemoCusto
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-lg font-semibold">{customer.name}</p>
-          <div className="mt-1 flex flex-wrap gap-2">
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <span className={`inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold capitalize ${MEMBERSHIP_BADGE_CLASS[customer.membership]}`}>
+              <span className={`h-1.5 w-1.5 rounded-full ${MEMBERSHIP_DOT_CLASS[customer.membership]}`} aria-hidden="true" />
+              {customer.membership}
+            </span>
             <Pill tone={ROLE_TONE[customer.role]}>{customer.role}</Pill>
             <Pill tone={customer.active ? "good" : "bad"}>{customer.active ? "Active" : "Suspended"}</Pill>
           </div>

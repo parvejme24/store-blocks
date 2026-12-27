@@ -45,6 +45,14 @@ export const ROLE_OPTIONS = [
   { value: "staff", label: "Staff", description: "Support and order handling." }
 ] as const;
 
+export const MEMBERSHIP_OPTIONS = [
+  { value: "standard", label: "Standard", description: "Regular customer account." },
+  { value: "silver", label: "Silver", description: "Returning buyer tier." },
+  { value: "gold", label: "Gold", description: "Loyal buyer with priority support." },
+  { value: "premium", label: "Premium", description: "High-value member with exclusive offers." },
+  { value: "elite", label: "Elite", description: "Top VIP tier with maximum perks." }
+] as const;
+
 
 /* ---------- Conversions ---------- */
 
@@ -201,6 +209,7 @@ export const customerSchema = z.object({
   city: z.string().trim().min(2, "Enter a city."),
   address: z.string().trim().min(5, "Enter a delivery address."),
   role: z.enum(["customer", "manager", "staff"]),
+  membership: z.enum(["standard", "silver", "gold", "premium", "elite"]),
   active: z.boolean()
 });
 

@@ -23,6 +23,7 @@ export type VisibilityStatus = "active" | "hidden";
 export type PaymentStatus = "unpaid" | "paid" | "refunded";
 export type PaymentMethod = "cod" | "sslcommerz" | "stripe";
 export type UserRole = "customer" | "manager" | "staff";
+export type MembershipTier = "standard" | "silver" | "gold" | "premium" | "elite";
 export type ShipmentStatus = "picked_up" | "in_transit" | "out_for_delivery" | "delivered" | "returned";
 
 /** An uploaded image. `url` is a data URL in the demo (kept in this session only). */
@@ -126,6 +127,7 @@ export type DemoCustomer = {
   /** Default delivery address. Orders can use other addresses. */
   address: string;
   role: UserRole;
+  membership: MembershipTier;
   active: boolean;
   currency: string;
   joined: string;
@@ -335,6 +337,7 @@ export function buildDemoDataset(template: StoreTemplate): DemoDataset {
     city: CUSTOMER_CITIES[i],
     address: ADDRESSES[i],
     role: i === 0 ? "manager" : i === 1 ? "staff" : "customer",
+    membership: (["elite", "premium", "gold", "silver", "standard", "silver", "gold", "premium"] as MembershipTier[])[i % 8],
     active: i !== 5,
     currency,
     joined: addDaysIso(DEMO_TODAY, -(300 - i * 25))
