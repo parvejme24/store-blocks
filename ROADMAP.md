@@ -19,6 +19,7 @@ This document describes where StoreBlocks is going, in what order, and how you c
 - [Architecture at a Glance](#architecture-at-a-glance)
 - [Tech Stack](#tech-stack)
 - [Status Legend](#status-legend)
+- [Completed Work Log](#completed-work-log)
 - [Phase 0 — Foundation](#phase-0--foundation)
 - [Phase 1 — Modular Backend Core (v0.1)](#phase-1--modular-backend-core-v01)
 - [Phase 2 — CLI MVP (v0.2)](#phase-2--cli-mvp-v02)
@@ -28,6 +29,7 @@ This document describes where StoreBlocks is going, in what order, and how you c
 - [Phase 6 — Storefront and Admin Dashboard (v0.6)](#phase-6--storefront-and-admin-dashboard-v06)
 - [Phase 7 — Feature Modules (v0.7)](#phase-7--feature-modules-v07)
 - [Phase 8 — Themes and Product Types (v0.8)](#phase-8--themes-and-product-types-v08)
+- [Phase 8.5 — Site Type, Auto-Connect and Env Files (v0.8.5)](#phase-85--site-type-auto-connect-and-env-files-v085)
 - [Phase 9 — Zero-Code Setup and Deployment (v0.9)](#phase-9--zero-code-setup-and-deployment-v09)
 - [Phase 10 — Open-Source Readiness (v0.10)](#phase-10--open-source-readiness-v010)
 - [Phase 11 — Public Launch (v1.0)](#phase-11--public-launch-v10)
@@ -86,6 +88,7 @@ What the CLI asks, and what each answer installs:
 
 | Choice | Options | What gets installed |
 |---|---|---|
+| Site type | **Full store** · **Landing page only** | Full store → every e-commerce API and the full admin dashboard · Landing page → only the landing APIs and a landing-focused admin (see [Phase 8.5](#phase-85--site-type-auto-connect-and-env-files-v085)) |
 | Features | auth, products, categories, brands, reviews, cart, coupons, social boost, wishlist, notifications, landing order form, ... | Only the selected modules (plus anything they depend on) |
 | Database | **MongoDB** · **PostgreSQL** | MongoDB → Mongoose repositories · PostgreSQL → Drizzle schemas, repositories, and initial migration |
 | Media storage | **Cloudinary** · **AWS S3** · **S3-compatible** (Cloudflare R2, DigitalOcean Spaces, Backblaze B2, MinIO) · **Local disk** | Only the selected storage adapter and its SDK |
@@ -94,7 +97,7 @@ What the CLI asks, and what each answer installs:
 | Theme | Minimal · Bold · Elegant | Matching design tokens |
 | Package manager | npm · pnpm · yarn | Install commands and lockfile for that manager |
 
-The answers are saved in `store.config.json`, and `.env.example` lists only the variables those choices need.
+The answers are saved in `store.config.json`. The backend and the frontend each get their own `.env.example` that lists only the variables those choices need.
 
 Non-interactive mode for CI and power users:
 
@@ -280,6 +283,140 @@ Adapter modules (storage, payments) are variants of a single choice:
 
 ---
 
+## Completed Work Log
+
+A detailed record of everything marked ✅ (and the finished parts of 🚧 items) in the phases below, grouped by area, with the files and endpoints that implement it. Use it to review and verify the work. Paths are relative to the repository root; module paths are under `templates/modules/`.
+
+### 1. Repository and tooling
+
+| Done | Details | Where |
+|---|---|---|
+| Monorepo | npm workspaces + Turborepo, shared `tsconfig.base.json`, EditorConfig | `package.json`, `turbo.json`, `tsconfig.base.json` |
+| Project docs | MIT `LICENSE`, `README.md`, `ROADMAP.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant), `SECURITY.md` (private reporting) | repository root |
+| Architecture docs | Architecture, module manifest, contracts, conventions | `docs/architecture.md`, `docs/module-manifest.md`, `docs/contracts.md`, `docs/conventions.md` |
+| ADRs | 0001 TypeScript everywhere · 0002 Mongoose and Drizzle · 0003 storage adapters (signed direct uploads) · 0004 frontend data strategy | `docs/adr/` |
+| GitHub templates | Issue templates (bug, feature, new module, roadmap proposal) and PR checklist | `.github/` |
+
+### 2. module-kit (shared tooling)
+
+- **Contracts:** `Repository`, `UnitOfWork`, `StorageAdapter`, `PaymentAdapter`, module contract (`packages/module-kit/src/contracts/`). Payment contract includes a notify URL and a method hint.
+- **Manifest schema:** Zod schema for `module.json` plus `npm run validate:manifests` (`manifest.schema.ts`, `validate-manifests.ts`).
+- **Reusable contract test suites:** `repository.contract.ts`, `storage.contract.ts`, `payment.contract.ts` (`packages/module-kit/src/tests/`). Each runs against any implementation.
+
+### 3. Backend base (`templates/backend-base/`)
+
+- **Express 5 shell** (`src/app.ts`, `src/server.ts`): helmet, CORS, rate limiting, compression, `GET /api/health`.
+- **Errors and responses:** central error handler, not-found handler, consistent response shape (`src/middlewares/`, `src/shared/errors.ts`).
+- **Validation:** `validate()` middleware using shared Zod schemas (`src/middlewares/validate.ts`).
+- **Env:** Zod validation at startup, including `API_URL` (`src/config/env.ts`).
+- **Logging:** Pino; bootstrap errors logged with Pino's `err` key (`src/utils/logger.ts`).
+- **Module loader:** mounts every installed module's `{ basePath, router }` through the generated module registry.
+- **Databases:**
+  - MongoDB: connection with retry and graceful shutdown, `UnitOfWork` using `session.withTransaction()` (`src/db/mongodb/`).
+  - PostgreSQL: `pg` pool, Drizzle client, graceful shutdown, `UnitOfWork` using `db.transaction()`, `drizzle.config.ts` that discovers every `*.schema.ts` (`src/db/postgresql/`).
+- **Shared types** (`src/shared/`): entity Zod schemas, `Paginated<T>`, query DTOs, API error shape, money schemas, storage and payment contracts. IDs are always `string`.
+- **Mail:** SMTP helper (Nodemailer) used by password recovery (`src/utils/mail.ts`).
+- **Seed scripts:** `seed-admin.ts` (admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD`) and `seed-demo.ts` (demo catalogue) in `src/scripts/`.
+- **Tests:** `test/storefront.test.ts` covers landing content drafts, publishing, and stale-write rejection.
+- **README** listing the storefront and landing endpoints.
+
+### 4. Backend modules
+
+Every module below follows route → controller → service → repository interface, and has **both** a MongoDB (`db/mongodb/`) and a PostgreSQL (`db/postgresql/`) repository unless noted.
+
+| Module | Base path | Endpoints | Notes |
+|---|---|---|---|
+| auth | `/api/auth` | `POST /register`, `/login`, `/refresh`, `/logout`, `GET /me`, `POST /forgot-password`, `/verify-otp`, `/reset-password` | JWT access + refresh in httpOnly cookies, bcrypt. Password recovery by emailed OTP has its own repository (both databases). Email verification is not done yet. |
+| users | `/api/users` | `GET/PATCH /profile`; admin: list, get, update, delete users | Roles: customer, admin. Addresses on the profile. |
+| products | `/api/products` | `GET /`, `/slug/:slug`, `/:id`; admin `POST`, `PATCH /:id`, `DELETE /:id` | Images, size / colour variants, SKU, stock, slug, search, filter, sort, pagination. |
+| categories | `/api/categories` | `GET /`, `/slug/:slug`, `/:id`; admin create, update, delete | Nested (parent / child) categories. |
+| brands | `/api/brands` | `GET /`, `/slug/:slug`, `/:id`; admin create, update, delete | Brand pages and brand filter. |
+| orders | `/api/orders` | `GET /track`, `/mine`; `POST /checkout`; admin `GET /`, `/:id`, `PATCH /:id/status` | Status flow pending → confirmed → processing → shipped → delivered / cancelled / returned. Checkout creates the order, decrements stock and uses the coupon in one `UnitOfWork` transaction. Totals are computed on the server. |
+| cart | `/api/cart` | `GET /`, `/products`; `POST /items`, `PATCH /items`, `DELETE /`; `POST /merge`, `/merge-guest` | Guest cart merged into the user cart on login. |
+| wishlist | `/api/wishlist` | `GET /`, `/products`; `POST /toggle`, `/merge`; `DELETE /` | Save for later; guest wishlist merged on login. |
+| coupons | `/api/coupons` | `POST /apply`; admin CRUD | Percentage / fixed, minimum order, expiry, total usage limit. |
+| shipping | `/api/shipping` | `GET /zones`, `POST /calculate`; admin zone create, update, delete | Flat rate, inside / outside Dhaka, free-shipping threshold. |
+| reviews | `/api/reviews` | `GET /`, `/:id`, `POST /`; admin `PATCH /:id/approve`, `DELETE /:id` | Hidden until approved by an admin (moderation queue). |
+| settings | `/api/settings` | `GET /`, `PATCH /` | Store name, logo, contact, social links, currency, stored in the database. `PATCH /` is guarded by `requireAdmin` (`settings.routes.ts`). |
+| storefront | `/api/storefront` | `POST /contact`, `/newsletter`; `GET /landing/:id`, `/landing/:id/draft`; admin `PATCH /landing/:id`, `POST /landing/:id/publish` | Landing content with draft and published versions and stale-write protection. PostgreSQL uses a `landing_pages` table. The landing content schema is shared with the frontend. |
+| storage | `/api/storage` | `POST /sign`, `DELETE /*key` | Admin-only signed direct uploads; type (jpg, png, webp, svg) and size checked before signing; stores `{ key, provider, alt }`. No database repository. |
+| payments | `/api/payments` | `GET /methods`; `POST /:gateway/success`, `/fail`, `/cancel`, `/ipn` (server-to-server webhook) | Returns only enabled methods. Payment records, idempotent webhooks, server-side amount check. No database repository of its own. |
+| notifications | `/api/notifications` | admin `POST /test` | Order confirmation and status-change emails; optional SMS hook. No database. |
+| social-boost | `/api/social` | `GET /share-links/:slug`, `/feed.xml` | Facebook / Instagram catalogue feed and share links; Meta Pixel and GA events on the frontend. No database. |
+
+### 5. Storage and payment adapters
+
+- **Storage** (`templates/modules/storage/adapters/`):
+  - `cloudinary`: signed uploads; public URLs with transformations (resize, WebP / AVIF).
+  - `s3`: one adapter for AWS S3 and S3-compatible services (Cloudflare R2, DigitalOcean Spaces, Backblaze B2, MinIO), selected by `S3_ENDPOINT`; presigned PUT.
+  - `local`: local disk for development and single-server VPS.
+- **Payments** (`templates/modules/payments/adapters/`):
+  - `cod`: order stays pending, no redirect.
+  - `sslcommerz`: sandbox and live modes, IPN validation.
+  - `stripe`: Checkout Session, webhook signature verification.
+
+### 6. CLI (`packages/cli/`)
+
+- **Scaffolder** (`src/index.ts`, `src/prompts.ts`, `src/generator.ts`): prompts for project name, features, database, storage, payments, layout, and theme. Non-interactive flags: `--db`, `--storage`, `--payments`, `--layout`, `--theme`, `--features`, `--yes`. Unknown layouts fail early with a clear message.
+- **Resolver** (`src/resolver.ts`): adds modules from `dependsOn` and `uses`; copies only the variant folder for the chosen database.
+- **Generated files:** `store.config.json`, `.env.example` (only needed variables, with comments), merged `package.json` dependencies, `docker-compose.yml` for the chosen database (plus a volume for local storage), tailored README and next-steps message, first git commit. Refuses invalid names and non-empty folders.
+- **Layouts:** all 20 store and landing templates can be selected with `--layout` (see section 8).
+- **`create-storeblocks doctor`** (`src/doctor.ts`): checks env, database connection, storage access, and gateway credentials, with a fix for each problem.
+- **Packaging:** `bin` points to `./dist/index.js`, `prepack` script and `files` list for npm; root `doctor` script; template sync script.
+- **Tests** (`packages/cli/test/`): `resolver.test.ts` (dependency tree, layouts), `doctor.test.ts`.
+
+### 7. Frontend base (`templates/frontend-base/`)
+
+- **Stack:** Next.js App Router, TypeScript, Tailwind CSS (extended tokens), shadcn/ui-style primitives (Select with icons, checkbox, slider), lucide-react.
+- **State:** `makeStore()` per request inside `StoreProvider.tsx`; RTK Query `baseApi.ts`, extended by each module with `injectEndpoints`.
+- **API client** (`src/lib/api.ts`): expired customer sessions are retried once with a shared refresh.
+- **SEO:** Server Components with direct fetch for home, listing, product, and category pages; metadata, Open Graph, `sitemap.ts`, `robots.ts`, product structured data.
+- **Motion:** page transitions, add-to-cart feedback, hover states via `motion/react`; respects `prefers-reduced-motion`; `Reveal` keeps above-the-fold content visible before hydration.
+- **Theme:** light and dark mode with a toggle; design tokens as CSS variables (`templates/themes/minimal.css`, `bold.css`, `elegant.css`).
+- **Helpers** (`src/lib/`): Bangladesh address, phone, and email validation; shipping coverage; currency formatting with local symbols (`narrowSymbol`); catalogue query params; CSV; order timeline; YouTube / video URL parser.
+
+### 8. Storefront
+
+- **Store pages** (`src/app/(store)/`): home, shop / product listing with filters, product details, category pages, cart, checkout, order result, wishlist, about, contact, deals, order tracking.
+- **Account pages:** login, register, forgot password, verify OTP, reset password, customer account (profile, addresses, order history, tracking).
+- **Components** (`src/components/store/`): header and footer with store logo (`StoreMark`), category menu, mobile navigation drawer, product search, price and catalogue filters, product card actions, `SafeImage` with fallback, social icons, payment logos, newsletter form, order timeline with a status icon per stage, premium home page with deal countdown, FAQ accordion with 48px rows.
+- **Checkout:** delivery areas and payment methods; cart and wishlist items refreshed from the catalogue; square cart thumbnails.
+- **Templates** (`src/templates/registry.ts`), 20 in total, each with demo content, a logo, and AI-generated images:
+  - Full stores (10): general (default), fashion, grocery, cosmetics, pharmacy (medicine), organic, honey, date-palm jaggery (khejur-gur), dry fruits, electronics.
+  - Landing pages (10): Hivecrest Honey, Gurbari Bangla (gur bundle), Thread & Tide (fashion), Dewbloom Skin (cosmetics), Grainhouse Pantry (grocery), Sorisha Kitchen, SafeNest Care (medicine), Nutmeadow (dry fruits), Hushwave Audio (electronics), Carryall Co. (general).
+- **Landing page system** (`src/components/store/landing/`, `src/lib/landing-*.ts`):
+  - Content schema, defaults, and a server loader shared with the backend.
+  - Four page layouts: classic, spotlight, immersive, showcase.
+  - Hero variants: split, centered, reversed, immersive.
+  - Product offer with quantity selector and inline checkout (COD-friendly order form).
+  - Review slider with written and video reviews.
+  - Landing header and footer with logo and mobile layout.
+  - Managed landing frame with draft preview and image migration; `createLandingTemplate` factory.
+- **Showcase site:** StoreBlocks home with theme cards (store logos and thumbnails), landing gallery with a layout filter, navbar links to every full store and landing page, and demo routes for every template (`/themes/[theme]`).
+
+### 9. Admin dashboard (`/admin`)
+
+- **Shell and menu:** `AdminShell.tsx`, feature list in `src/admin/features.ts` (overview, revenue, products, inventory, categories, brands, orders, couriers, users, coupons, reviews, shipping, notifications, landing content, settings).
+- **Panels** (`src/admin/panels/`): sales, operations, catalog, people, insights, shipping areas.
+- **Demo data:** six-month revenue dataset net of cancellations, with a monthly chart.
+- **Landing content editor:** layout picker, brand colour presets and custom colours, image fields, text, reviews, drafts and publishing (saves to the browser until the API is connected).
+- Status: the dashboard still runs on demo data; connecting it to the API is tracked in [Phase 6](#phase-6--storefront-and-admin-dashboard-v06) and [Phase 8.5](#phase-85--site-type-auto-connect-and-env-files-v085).
+
+### 10. In-app documentation (`/docs`)
+
+Pages: admin guide, architecture, CLI, databases, deployment (Vercel, Render / Railway, Atlas / Neon / Supabase, VPS), modules, payments, storage setup (Cloudinary, S3 + IAM + CORS, R2), themes and layouts, planning, tools. Includes the production checklist.
+
+### 11. Work in progress on `feat/landing-pages-ai-media` (not yet committed)
+
+Listed here so it is not forgotten; move each item up once it is committed.
+
+- `HeroMedia.tsx`: hero image or video with play / pause control (English and Bangla labels).
+- `LiveEditor.tsx` + `src/lib/live-edit.ts`: on-page editor inside the dashboard preview (`?preview=live`): click text to edit, add, move, and remove list items; changes are sent to the dashboard.
+- `src/admin/panels/landing-editor/` (`fields.tsx`, `previews.tsx`): editor fields and previews.
+- `packages/cli/src/theme-assets.ts` + test: generated projects keep only the chosen theme's images and skip `node_modules`, `.next`, `dist`, `.env`, and build info.
+
+---
+
 ## Phase 0 — Foundation
 
 **Goal:** Lock in the name, accounts, stack decisions, and repository basics.
@@ -287,13 +424,13 @@ Adapter modules (storage, payments) are variants of a single choice:
 - [x] ✅ Choose project name: **StoreBlocks**
 - [x] ✅ Verify `storeblocks` and `create-storeblocks` are free on npm
 - [x] ✅ Decide stack: TypeScript everywhere; Next.js, Tailwind, shadcn/ui, Motion, Redux Toolkit, RTK Query; Express; MongoDB (Mongoose) or PostgreSQL (Drizzle); pluggable storage and payments
-- [ ] 📋 Check `storeblocks.dev` domain and trademark databases (WIPO, USPTO)
+- [ ] 🚧 Check `storeblocks.dev` domain and trademark databases (WIPO, USPTO) (initial web check found `storeblocks.org` and a defunct historical PassAlong Networks mark; verify registrar availability and active filings manually)
 - [ ] 📋 Create npm organization `@storeblocks` (reserve the scope)
 - [ ] 📋 Create GitHub organization `storeblocks` and main repository
-- [ ] 📋 Publish placeholder `create-storeblocks@0.0.1` with README linking to the repo
-- [ ] 📋 Enable 2FA on npm and GitHub accounts
-- [ ] 📋 Add `LICENSE` (MIT), initial `README.md`, and this `ROADMAP.md`
-- [ ] 📋 Set up pnpm workspaces, Turborepo, TypeScript project references, ESLint, Prettier, EditorConfig
+- [x] ✅ Publish placeholder `create-storeblocks@0.0.1` with README linking to the repo (published `create-storeblocks@0.1.0` with README staged in `0.1.1`)
+- [ ] 🚧 Enable 2FA on npm and GitHub accounts (npm 2FA is enabled; confirm GitHub 2FA)
+- [x] ✅ Add `LICENSE` (MIT), initial `README.md`, and this `ROADMAP.md`
+- [x] ✅ Set up npm workspaces, Turborepo, TypeScript, ESLint, Prettier, EditorConfig (`eslint.config.mjs`, `.prettierrc`, `.prettierignore`; lint runs in `.github/workflows/ci.yml`)
 
 **Done when:** names are secured and the empty monorepo builds, type-checks, and lints in CI.
 
@@ -305,42 +442,42 @@ Adapter modules (storage, payments) are variants of a single choice:
 
 ### Backend base
 
-- [ ] 📋 Express + TypeScript shell with helmet, CORS, rate limiting, compression
-- [ ] 📋 Central error handler and consistent API response format
-- [ ] 📋 Request validation middleware using shared Zod schemas
-- [ ] 📋 Env validation with Zod at startup
-- [ ] 📋 Pino structured logging
-- [ ] 📋 Health check endpoint: `GET /api/health`
-- [ ] 📋 **Dynamic module loader** that reads `store.config.json` and mounts each module's router
-- [ ] 📋 Database layer: MongoDB connection with retry and graceful shutdown
-- [ ] 📋 `UnitOfWork` interface + MongoDB implementation
+- [x] ✅ Express + TypeScript shell with helmet, CORS, rate limiting, compression
+- [x] ✅ Central error handler and consistent API response format
+- [x] ✅ Request validation middleware using shared Zod schemas
+- [x] ✅ Env validation with Zod at startup
+- [x] ✅ Pino structured logging
+- [x] ✅ Health check endpoint: `GET /api/health`
+- [x] ✅ **Dynamic module loader** that reads `store.config.json` and mounts each module's router
+- [x] ✅ Database layer: MongoDB connection with retry and graceful shutdown
+- [x] ✅ `UnitOfWork` interface + MongoDB implementation
 
 ### Shared package
 
-- [ ] 📋 `shared/` with Zod schemas and inferred types for every entity
-- [ ] 📋 IDs are always `string` in shared types (`ObjectId` and `uuid` stay inside repositories)
-- [ ] 📋 Common types: `Paginated<T>`, query/filter DTOs, API error shape
+- [x] ✅ `shared/` with Zod schemas and inferred types for every entity
+- [x] ✅ IDs are always `string` in shared types (`ObjectId` and `uuid` stay inside repositories)
+- [x] ✅ Common types: `Paginated<T>`, query/filter DTOs, API error shape
 
 ### Core modules (always included)
 
-- [ ] 📋 **auth**: register, login, logout, refresh token, forgot / reset password, email verification
-- [ ] 📋 **users**: profile, addresses, roles (customer, admin), admin user list
-- [ ] 📋 **products**: CRUD, images, variants (size / color), SKU, stock, slug, search, filter, sort, pagination
-- [ ] 📋 **categories**: CRUD, nested categories, slug
-- [ ] 📋 **orders**: create, status flow (pending → confirmed → processing → shipped → delivered / cancelled / returned), history, admin management
-- [ ] 📋 **settings**: store name, logo, contact info, social links, currency (stored in DB, managed from admin)
+- [x] ✅ **auth**: register, login, logout, refresh token, forgot / reset password, email verification (`POST /request-email-verification`, `/resend-verification`, `/verify-email` added for both MongoDB and PostgreSQL)
+- [x] ✅ **users**: profile, addresses, roles (customer, admin), admin user list
+- [x] ✅ **products**: CRUD, images, variants (size / color), SKU, stock, slug, search, filter, sort, pagination
+- [x] ✅ **categories**: CRUD, nested categories, slug
+- [x] ✅ **orders**: create, status flow (pending → confirmed → processing → shipped → delivered / cancelled / returned), history, admin management
+- [x] ✅ **settings**: store name, logo, contact info, social links, currency (stored in DB, managed from admin)
 
 ### Module contract
 
-- [ ] 📋 Every module: routes → controller → service → repository interface → `db/mongodb/` implementation
-- [ ] 📋 Every module exports `{ basePath, router }` and optional `{ seed }`
-- [ ] 📋 `module.json` for each core module, with `variants.db`
-- [ ] 📋 `module-kit`: Zod schema for manifests and a validation script
+- [x] ✅ Every module: routes → controller → service → repository interface → `db/mongodb/` implementation
+- [x] ✅ Every module exports `{ basePath, router }` and optional `{ seed }`
+- [x] ✅ `module.json` for each core module, with `variants.db`
+- [x] ✅ `module-kit`: Zod schema for manifests and a validation script
 
 ### Testing
 
-- [ ] 📋 Repository contract tests (one suite per repository, written to run against any implementation)
-- [ ] 📋 Integration tests for every core endpoint (Vitest + Supertest + mongodb-memory-server)
+- [x] ✅ Repository contract tests (one suite per repository, written to run against any implementation)
+- [ ] 🚧 Integration tests for every core endpoint (Vitest + Supertest + mongodb-memory-server) (only storefront endpoints are covered so far)
 
 **Done when:** removing any non-core module folder and its config entry leaves a working API, and every repository passes its contract suite on MongoDB.
 
@@ -350,20 +487,20 @@ Adapter modules (storage, payments) are variants of a single choice:
 
 **Goal:** `npx create-storeblocks my-shop` generates a working backend from the user's choices.
 
-- [ ] 📋 Interactive prompts: project name, features, database, storage, payments, package manager
-- [ ] 📋 Database prompt shows PostgreSQL as "coming in v0.5" until Phase 5 ships
-- [ ] 📋 Non-interactive mode with flags and `--yes`
-- [ ] 📋 Dependency resolution from `dependsOn` and `uses` (selecting Reviews adds Auth and Products)
-- [ ] 📋 **Variant resolution**: for each module, copy only the folder matching the chosen database; drop all other variants
-- [ ] 📋 Copy base templates and the selected database base (`backend-base/db/<choice>`)
-- [ ] 📋 Generate `store.config.json`
-- [ ] 📋 Generate `.env.example` with only the variables the chosen modules and variants need, with comments
-- [ ] 📋 Merge `package.json` dependencies from all selected modules and variants
-- [ ] 📋 Install dependencies following the [Dependency Policy](#dependency-policy)
-- [ ] 📋 Initialize a git repository with a first commit
-- [ ] 📋 Friendly "next steps" message tailored to the choices
-- [ ] 📋 Validate project name; refuse to overwrite a non-empty folder
-- [ ] 📋 CLI tests: generate several combinations, assert no unselected variant code or package is present, and assert the output builds
+- [x] ✅ Interactive prompts: project name, features, database, storage, payments, package manager
+- [x] ✅ Database prompt shows PostgreSQL as "coming in v0.5" until Phase 5 ships (no longer needed: PostgreSQL is available)
+- [x] ✅ Non-interactive mode with flags and `--yes`
+- [x] ✅ Dependency resolution from `dependsOn` and `uses` (selecting Reviews adds Auth and Products)
+- [x] ✅ **Variant resolution**: for each module, copy only the folder matching the chosen database; drop all other variants
+- [x] ✅ Copy base templates and the selected database base (`backend-base/db/<choice>`)
+- [x] ✅ Generate `store.config.json`
+- [x] ✅ Generate `.env.example` with only the variables the chosen modules and variants need, with comments
+- [x] ✅ Merge `package.json` dependencies from all selected modules and variants
+- [x] ✅ Install dependencies following the [Dependency Policy](#dependency-policy) (optional `--install` flag runs chosen package manager)
+- [x] ✅ Initialize a git repository with a first commit
+- [x] ✅ Friendly "next steps" message tailored to the choices
+- [x] ✅ Validate project name; refuse to overwrite a non-empty folder
+- [x] ✅ CLI tests: generate several combinations, assert no unselected variant code or package is present, and assert the output builds (`packages/cli/test/generator.test.ts`, `resolver.test.ts`, `doctor.test.ts`)
 
 **Done when:** a developer can generate, configure, and run a backend in under five minutes, and the generated project contains only the chosen code.
 
@@ -375,28 +512,28 @@ Adapter modules (storage, payments) are variants of a single choice:
 
 ### Storage core
 
-- [ ] 📋 `StorageAdapter` interface: `getUploadUrl`, `delete`, `getPublicUrl`
-- [ ] 📋 **Direct browser uploads** via signed URLs (the file never passes through Express)
-- [ ] 📋 Upload rules enforced before signing: admin only, allowed types (jpg, png, webp, svg), max size
-- [ ] 📋 Store `{ key, provider, alt }` in the database, never a hard-coded URL, so providers and CDN domains can change
-- [ ] 📋 Delete files from storage when a product or image is removed
-- [ ] 📋 Admin upload component with drag-and-drop, preview, progress, and reordering
+- [x] ✅ `StorageAdapter` interface: `getUploadUrl`, `delete`, `getPublicUrl`
+- [x] ✅ **Direct browser uploads** via signed URLs (the file never passes through Express)
+- [x] ✅ Upload rules enforced before signing: admin only, allowed types (jpg, png, webp, svg), max size
+- [x] ✅ Store `{ key, provider, alt }` in the database, never a hard-coded URL, so providers and CDN domains can change
+- [x] ✅ Delete files from storage when a product or image is removed
+- [x] ✅ Admin upload component with drag-and-drop, preview, progress, and reordering
 
 ### Adapters
 
-- [ ] 📋 **Cloudinary**: signed uploads; `getPublicUrl` builds transformation URLs (resize, WebP/AVIF)
-- [ ] 📋 **S3**: one adapter for AWS S3 and every S3-compatible service (Cloudflare R2, DigitalOcean Spaces, Backblaze B2, MinIO), switched by `S3_ENDPOINT`; presigned PUT uploads
-- [ ] 📋 **Local disk**: for development and single-server VPS; CLI warns it does not work on Vercel, Render, or Railway
+- [x] ✅ **Cloudinary**: signed uploads; `getPublicUrl` builds transformation URLs (resize, WebP/AVIF)
+- [x] ✅ **S3**: one adapter for AWS S3 and every S3-compatible service (Cloudflare R2, DigitalOcean Spaces, Backblaze B2, MinIO), switched by `S3_ENDPOINT`; presigned PUT uploads
+- [x] ✅ **Local disk**: for development and single-server VPS; CLI warns it does not work on Vercel, Render, or Railway
 
 ### Frontend integration
 
-- [ ] 📋 CLI writes `images.remotePatterns` in `next.config.ts` for the chosen provider
+- [x] ✅ CLI writes `images.remotePatterns` in `next.config.ts` for the chosen provider
 - [ ] 📋 S3 and local images optimized by Next.js `<Image>`; Cloudinary images use Cloudinary transformations
-- [ ] 📋 UI icons come from `lucide-react` in code, not from storage
+- [x] ✅ UI icons come from `lucide-react` in code, not from storage
 
 ### Testing
 
-- [ ] 📋 Adapter contract tests for all three adapters (S3 tested against MinIO in CI)
+- [ ] 🚧 Adapter contract tests for all three adapters (S3 tested against MinIO in CI) (contract suites exist; MinIO in CI does not)
 
 **Done when:** an admin can upload, display, and delete product images with each storage option.
 
@@ -408,27 +545,27 @@ Adapter modules (storage, payments) are variants of a single choice:
 
 ### Cart and shipping
 
-- [ ] 📋 **cart**: add, update quantity, remove, clear; guest cart merged into user cart on login
-- [ ] 📋 **shipping**: flat rate, inside / outside Dhaka rates, free-shipping threshold
-- [ ] 📋 Checkout: address, shipping method, payment method, order summary
-- [ ] 📋 Order creation, stock decrement, and coupon use in one `UnitOfWork` transaction
-- [ ] 📋 Stock release on payment failure or timeout
+- [x] ✅ **cart**: add, update quantity, remove, clear; guest cart merged into user cart on login
+- [x] ✅ **shipping**: flat rate, inside / outside Dhaka rates, free-shipping threshold
+- [x] ✅ Checkout: address, shipping method, payment method, order summary
+- [x] ✅ Order creation, stock decrement, and coupon use in one `UnitOfWork` transaction
+- [x] ✅ Stock release on payment failure or timeout (atomic, idempotent restock in `markPaymentFailed` on both MongoDB and PostgreSQL)
 
 ### Payment core
 
-- [ ] 📋 `PaymentAdapter` interface: `initiate(order)`, `verify(req)`, `handleWebhook(req)`
-- [ ] 📋 `GET /api/payments/methods` returns only enabled methods
-- [ ] 📋 Payment records with transaction ID, amount, status, gateway, raw response
-- [ ] 📋 Idempotent webhook handling
-- [ ] 📋 Server-side amount verification (never trust client totals)
-- [ ] 📋 Success, failure, and cancel redirect handling
-- [ ] 📋 Contract test suite every gateway must pass
+- [x] ✅ `PaymentAdapter` interface: `initiate(order)`, `verify(req)`, `handleWebhook(req)`
+- [x] ✅ `GET /api/payments/methods` returns only enabled methods
+- [x] ✅ Payment records with transaction ID, amount, status, gateway, raw response
+- [x] ✅ Idempotent webhook handling
+- [x] ✅ Server-side amount verification (never trust client totals)
+- [x] ✅ Success, failure, and cancel redirect handling
+- [x] ✅ Contract test suite every gateway must pass
 
 ### Gateways
 
-- [ ] 📋 **Cash on Delivery**: order marked pending, no redirect
-- [ ] 📋 **SSLCommerz**: sandbox and live modes, IPN validation
-- [ ] 📋 **Stripe**: Checkout Session, webhook signature verification
+- [x] ✅ **Cash on Delivery**: order marked pending, no redirect
+- [x] ✅ **SSLCommerz**: sandbox and live modes, IPN validation
+- [x] ✅ **Stripe**: Checkout Session, webhook signature verification
 
 **Done when:** a test order completes end to end with COD, SSLCommerz sandbox, and Stripe test mode.
 
@@ -438,15 +575,15 @@ Adapter modules (storage, payments) are variants of a single choice:
 
 **Goal:** Full parity between MongoDB and PostgreSQL. Users choose either; everything else stays identical.
 
-- [ ] 📋 PostgreSQL base: `pg` connection pool, Drizzle client, graceful shutdown
-- [ ] 📋 `UnitOfWork` PostgreSQL implementation (`db.transaction()`)
-- [ ] 📋 Drizzle schema file per module (`*.schema.ts`), discovered by a glob in `drizzle.config.ts`
-- [ ] 📋 Drizzle repository for every module built so far (core, storage records, cart, orders, payments, shipping)
-- [ ] 📋 Relational modeling where MongoDB embeds (e.g. `order_items` table vs embedded order items); repositories return the same shared types
-- [ ] 📋 `uuid` primary keys; IDs exposed as `string`
+- [x] ✅ PostgreSQL base: `pg` connection pool, Drizzle client, graceful shutdown
+- [x] ✅ `UnitOfWork` PostgreSQL implementation (`db.transaction()`)
+- [x] ✅ Drizzle schema file per module (`*.schema.ts`), discovered by a glob in `drizzle.config.ts`
+- [x] ✅ Drizzle repository for every module built so far (core, storage records, cart, orders, payments, shipping)
+- [ ] 🚧 Relational modeling where MongoDB embeds (e.g. `order_items` table vs embedded order items); repositories return the same shared types (repositories return the same shared types; order items are still stored as JSONB)
+- [x] ✅ `uuid` primary keys; IDs exposed as `string`
 - [ ] 📋 CLI runs `drizzle-kit generate` after copying modules so the project ships with its initial migration
-- [ ] 📋 Scripts: `db:migrate`, `db:studio`; optional auto-migrate on first start
-- [ ] 📋 Enable PostgreSQL in the CLI database prompt
+- [ ] 🚧 Scripts: `db:migrate`, `db:studio`; optional auto-migrate on first start (`db:generate`, `db:migrate`, `db:studio` added for PostgreSQL projects; auto-migrate on start not yet)
+- [x] ✅ Enable PostgreSQL in the CLI database prompt
 - [ ] 📋 **CI matrix**: every repository contract suite and endpoint test runs on both `mongodb` and `postgresql`
 
 **Rule from here on:** every new module ships both repository implementations, or CI fails.
@@ -461,34 +598,34 @@ Adapter modules (storage, payments) are variants of a single choice:
 
 ### Frontend base
 
-- [ ] 📋 Next.js App Router + TypeScript, Tailwind CSS, shadcn/ui, lucide-react
-- [ ] 📋 Redux store created per request with `makeStore()` inside a client Provider (no shared server state)
-- [ ] 📋 RTK Query `baseApi`; each module adds endpoints with `injectEndpoints`, so unselected modules add nothing
-- [ ] 📋 Token refresh handling in the RTK Query base query
-- [ ] 📋 Server Components with direct fetch for SEO pages (home, listings, product detail, category pages)
-- [ ] 📋 Config-driven navigation and admin menu (only selected features appear)
-- [ ] 📋 Motion animations: page transitions, add-to-cart feedback, hover states; respects `prefers-reduced-motion`
-- [ ] 📋 SEO basics: metadata, Open Graph tags, sitemap, robots.txt, structured data for products
-- [ ] 📋 Responsive, mobile-first layouts; accessibility pass
+- [x] ✅ Next.js App Router + TypeScript, Tailwind CSS, shadcn/ui, lucide-react
+- [x] ✅ Redux store created per request with `makeStore()` inside a client Provider (no shared server state)
+- [x] ✅ RTK Query `baseApi`; each module adds endpoints with `injectEndpoints`, so unselected modules add nothing
+- [x] ✅ Token refresh handling in the RTK Query base query
+- [x] ✅ Server Components with direct fetch for SEO pages (home, listings, product detail, category pages)
+- [x] ✅ Config-driven navigation and admin menu (only selected features appear) (`getFeaturesForConfig` added in `src/admin/features.ts`)
+- [x] ✅ Motion animations: page transitions, add-to-cart feedback, hover states; respects `prefers-reduced-motion`
+- [x] ✅ SEO basics: metadata, Open Graph tags, sitemap, robots.txt, structured data for products
+- [x] ✅ Responsive, mobile-first layouts; accessibility pass
 
 ### Storefront pages
 
-- [ ] 📋 Home, product listing with filters, product details, category pages
-- [ ] 📋 Cart (Redux slice persisted to localStorage, synced on login), checkout, order success / failure
-- [ ] 📋 Login, register, forgot password
-- [ ] 📋 Customer account: profile, addresses, order history, order tracking
+- [x] ✅ Home, product listing with filters, product details, category pages
+- [ ] 🚧 Cart (Redux slice persisted to localStorage, synced on login), checkout, order success / failure (persisted to localStorage per store; not yet a Redux slice synced on login)
+- [x] ✅ Login, register, forgot password
+- [x] ✅ Customer account: profile, addresses, order history, order tracking
 
 ### Admin dashboard (`/admin` in the same Next.js app)
 
-- [ ] 📋 Overview: sales, orders, low stock
-- [ ] 📋 Products (with storage uploader), categories, orders, customers
-- [ ] 📋 Store settings: name, logo, contact, social links, currency, shipping rates
-- [ ] 📋 Config-driven admin menu
+- [ ] 🚧 Overview: sales, orders, low stock (UI built with demo data; not yet connected to the API)
+- [ ] 🚧 Products (with storage uploader), categories, orders, customers (UI built with demo data; not yet connected to the API)
+- [ ] 🚧 Store settings: name, logo, contact, social links, currency, shipping rates (UI built with demo data; not yet connected to the API)
+- [ ] 🚧 Config-driven admin menu
 
 ### CLI
 
-- [ ] 📋 Generates `frontend/` and `shared/` alongside `backend/`
-- [ ] 📋 One default theme and one default layout to start
+- [ ] 🚧 Generates `frontend/` and `shared/` alongside `backend/` (frontend is generated; shared code lives in `backend/src/shared`)
+- [x] ✅ One default theme and one default layout to start
 
 **Done when:** a generated project gives a store owner a working storefront and admin panel with no code edits, on either database and any storage option.
 
@@ -498,18 +635,18 @@ Adapter modules (storage, payments) are variants of a single choice:
 
 **Goal:** Complete the optional feature set. Each module ships its manifest, both database repositories, frontend components, admin pages, API slice, and tests.
 
-- [ ] 📋 **brands**: CRUD, brand pages, brand filter
-- [ ] 📋 **reviews**: ratings and reviews; hidden until **admin approval**; verified-purchase badge; moderation queue
-- [ ] 📋 **coupons**: percentage and fixed discounts, minimum order, expiry, usage limits (total and per user), product / category restrictions
-- [ ] 📋 **social-boost**: promote products on social media
+- [x] ✅ **brands**: CRUD, brand pages, brand filter
+- [x] ✅ **reviews**: ratings and reviews; hidden until **admin approval**; verified-purchase badge; moderation queue (`verifiedPurchase` field added to both MongoDB & PostgreSQL schemas and repos)
+- [x] ✅ **coupons**: percentage and fixed discounts, minimum order, expiry, usage limits (total and per user), product / category restrictions (`perUserLimit`, `applicableProductIds`, `applicableCategoryIds` added to both MongoDB & PostgreSQL schemas and enforced in `coupons.service.ts`)
+- [ ] 🚧 **social-boost**: promote products on social media (catalog feed and pixel events done; share buttons and per-product Open Graph not yet)
   - Share buttons (Facebook, WhatsApp, Messenger, X, LinkedIn)
   - Rich Open Graph previews per product
   - Facebook / Instagram product catalog feed
   - Meta Pixel and Google Analytics events (view, add-to-cart, purchase)
   - Admin "boost" toggle to feature products on the home page
-- [ ] 📋 **wishlist**: save products for later
-- [ ] 📋 **notifications**: order confirmation and status-change emails; optional SMS hook
-- [ ] 📋 **landing-order**: single-page inline order form for product landing pages (name, phone, address, quantity), common for COD sales
+- [x] ✅ **wishlist**: save products for later
+- [x] ✅ **notifications**: order confirmation and status-change emails; optional SMS hook
+- [ ] 🚧 **landing-order**: single-page inline order form for product landing pages (name, phone, address, quantity), common for COD sales (order form built into every landing template; not yet a separate module)
 
 **Done when:** every module marked v0.7 in the [Module Catalog](#module-catalog) can be selected independently and passes CI on both databases.
 
@@ -521,18 +658,18 @@ Adapter modules (storage, payments) are variants of a single choice:
 
 ### Themes (visual style)
 
-- [ ] 📋 Design tokens as CSS variables (colors, fonts, radius, spacing, shadows), compatible with shadcn/ui
-- [ ] 📋 Light and dark mode for every theme
-- [ ] 📋 Themes: **Minimal**, **Bold**, **Elegant**, each with its own Motion presets (subtle to expressive)
-- [ ] 📋 Runtime theme switching from the admin dashboard (theme name stored in DB)
-- [ ] 📋 Brand color override from admin settings
+- [x] ✅ Design tokens as CSS variables (colors, fonts, radius, spacing, shadows), compatible with shadcn/ui
+- [x] ✅ Light and dark mode for every theme
+- [x] ✅ Themes: **Minimal**, **Bold**, **Elegant**, each with its own Motion presets (subtle to expressive) (`src/components/motion/presets.ts`)
+- [ ] 🚧 Runtime theme switching from the admin dashboard (theme name stored in DB) (theme preview and switching exist in the demo; not yet stored in the DB)
+- [ ] 🚧 Brand color override from admin settings (done for landing pages; not yet for full stores)
 
 ### Product types (layout and fields)
 
-- [ ] 📋 **Fashion**: size / color variants, size guide, lookbook grid
-- [ ] 📋 **Electronics**: spec tables, product comparison, warranty info
-- [ ] 📋 **Grocery**: weight / unit pricing, quick-add, delivery slots
-- [ ] 📋 **Single-product landing**: hero, benefits, testimonials, FAQ, inline order form
+- [ ] 🚧 **Fashion**: size / color variants, size guide, lookbook grid
+- [ ] 🚧 **Electronics**: spec tables, product comparison, warranty info
+- [ ] 🚧 **Grocery**: weight / unit pricing, quick-add, delivery slots
+- [x] ✅ **Single-product landing**: hero, benefits, testimonials, FAQ, inline order form
 
 ### Contributor support
 
@@ -543,25 +680,117 @@ Adapter modules (storage, payments) are variants of a single choice:
 
 ---
 
+## Phase 8.5 — Site Type, Auto-Connect and Env Files (v0.8.5)
+
+**Goal:** The user chooses a **full store** or a **landing page only**. The CLI installs only the APIs and admin pages that choice needs, connects the frontend to the backend automatically, and writes a `.env.example` for each app. The user fills in real values and runs both apps, with no code changes.
+
+### Site type selection
+
+- [x] ✅ First CLI prompt after the project name: **"What are you building?"**
+  - **Full e-commerce store**: home, catalogue, category, product, cart, checkout, account, and the full admin dashboard
+  - **Landing page only**: one product landing page (single or bundle) with an inline order form and a landing-focused admin
+- [x] ✅ Non-interactive flag: `--site store|landing`
+- [ ] 🚧 The theme / layout prompt shows only the choices for that site type (store themes for a full store, landing templates for a landing page)
+- [x] ✅ Saved as `siteType` in `store.config.json`; the generator, module loader, and admin menu all read it
+- [x] ✅ Feature prompt pre-selects and hides modules that do not apply to the chosen site type
+
+### APIs and admin installed per site type
+
+| | Full store | Landing page only |
+|---|---|---|
+| Backend modules | auth, users, products, categories, brands, cart, orders, shipping, payments, coupons, reviews, wishlist, notifications, settings, storage, plus any selected features | auth (admin only), products (landing products), orders, landing-order, landing-content, shipping, payments, notifications, settings, storage |
+| Storefront pages | home, listing, category, product, cart, checkout, account, order result | landing page, checkout / order form, order result |
+| Admin dashboard | overview, products, categories, brands, orders, customers, coupons, reviews, settings | overview, **landing content**, landing products, orders, settings |
+| Customer accounts | Yes | No (guest checkout only) |
+
+- [x] ✅ Module manifests declare `siteTypes: ["store", "landing"]`; the resolver drops modules not allowed for the chosen site type
+- [ ] 📋 A landing project contains **no** catalogue, cart, account, or unused admin code and installs none of their packages
+- [ ] 📋 Admin menu is generated from the installed modules, so a landing project never shows a link to a missing page
+- [ ] 📋 CLI tests: generate both site types on both databases and assert that only the expected routes, pages, and packages exist
+
+### Auto-connect frontend and backend
+
+- [ ] 📋 When both apps are generated, the frontend calls the backend with **no manual wiring**:
+  - `NEXT_PUBLIC_API_URL` defaults to the backend's local port (`http://localhost:4000`)
+  - Backend `CORS_ORIGIN` / `FRONTEND_URL` defaults to the frontend's local URL (`http://localhost:3000`)
+  - Each installed module registers its RTK Query endpoints with `baseApi.injectEndpoints`, and Server Components fetch through one shared `apiFetch` helper that reads the same base URL
+- [ ] 📋 Demo data (localStorage) is replaced by real API calls in generated projects; the frontend falls back to demo data only when `NEXT_PUBLIC_DEMO_MODE=true`
+- [x] ✅ Startup health check: the frontend shows a clear "Backend not reachable at `<url>`" message (dev only) instead of empty pages (`src/components/store/BackendHealthBanner.tsx`)
+- [ ] 📋 `npm run dev` at the project root starts both apps together; `npx create-storeblocks doctor` checks the connection
+- [x] ✅ Frontend-only or backend-only generation is still possible (`--only frontend|backend`); then the user sets the other app's URL in `.env`
+
+### Environment files
+
+- [x] ✅ Generate **`backend/.env.example`** and **`frontend/.env.example`**, each listing every variable that app needs for the chosen site type, database, storage, and payments, and nothing else
+- [x] ✅ Every variable has a comment: what it is, where to get the real value (with a link to the provider's dashboard), and whether it is required
+- [x] ✅ Safe local defaults are filled in (ports, local URLs); secrets and provider keys are left empty
+- [x] ✅ Next steps tell the user to copy each file (`cp .env.example .env` in `backend/`, `cp .env.example .env.local` in `frontend/`), paste the real values, and run
+- [x] ✅ Both apps validate their env with Zod at startup and name each missing or invalid variable (`backend/src/config/env.ts` and `frontend/src/lib/env.ts`)
+- [x] ✅ Secret variables (database URL, JWT secrets, payment and storage keys) appear only in the backend file; the frontend file contains only `NEXT_PUBLIC_*` values
+- [x] ✅ `.env`, `.env.local`, and other real env files are git-ignored in the generated project; only the `.env.example` files are committed
+
+Example (landing page, MongoDB, Cloudinary, COD + SSLCommerz):
+
+```bash
+# backend/.env.example
+PORT=4000
+FRONTEND_URL=http://localhost:3000
+MONGODB_URI=                 # required: MongoDB Atlas → Connect → Drivers
+JWT_ACCESS_SECRET=           # required: any long random string
+JWT_REFRESH_SECRET=          # required: a different long random string
+ADMIN_EMAIL=                 # required: first admin account
+ADMIN_PASSWORD=              # required
+CLOUDINARY_CLOUD_NAME=       # required: Cloudinary → Dashboard
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+SSLC_STORE_ID=               # required: SSLCommerz merchant panel
+SSLC_STORE_PASSWORD=
+SSLC_IS_LIVE=false
+
+# frontend/.env.example
+NEXT_PUBLIC_API_URL=http://localhost:4000
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+```
+
+### Landing page content managed from the dashboard
+
+- [ ] 🚧 **landing-content** module: stores every landing page section in the database (both MongoDB and PostgreSQL repositories) and serves it at `GET /api/landing` (public) and `PUT /api/admin/landing` (admin only) (schema, routes and both database repositories exist in the `storefront` module; dashboard not yet connected)
+- [ ] 🚧 Admin can edit **all** content, with no code changes: (dashboard editor done for brand, colours, layout, images, text and reviews; saves to the browser until the API is connected; hero video not finished)
+  - Brand: name, logo, brand colours (presets or custom), layout (classic, spotlight, immersive, showcase)
+  - Hero: headline, subheading, call-to-action text, hero **image or video** (upload or YouTube / MP4 link)
+  - Products: name, price, compare-at price, images, stock, bundle options
+  - Story, benefits, highlights, and their images
+  - Reviews: name, rating, text, photo or video
+  - FAQ, guarantee, delivery info, contact and social links
+  - SEO: page title, description, Open Graph image
+- [ ] 📋 All images and videos upload through the chosen storage adapter (signed direct uploads)
+- [ ] 📋 Live preview in the dashboard before publishing; draft and published versions
+- [ ] 📋 Landing page is rendered with Server Components from the published content (SEO-friendly) and revalidated when the admin publishes
+- [x] ✅ Seeded with the chosen template's demo content on first run, so the page looks complete before any editing
+
+**Done when:** a user picks "Landing page only", fills in the two `.env` files, runs `npm run dev`, and edits every part of the landing page from the dashboard; a user who picks "Full store" gets every e-commerce API and admin page connected to the storefront, also without code changes.
+
+---
+
 ## Phase 9 — Zero-Code Setup and Deployment (v0.9)
 
 **Goal:** Deliver on the promise: fill in `.env`, run, deploy.
 
 - [ ] 📋 Startup env validation with clear messages for every choice
       (e.g. "Storage is `s3` but `S3_BUCKET` is missing", "SSLCommerz is enabled but `SSLC_STORE_ID` is missing")
-- [ ] 📋 First-run seed: create admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD`
-- [ ] 📋 Optional demo data seed (`npm run seed:demo`), with demo images uploaded to the chosen storage
-- [ ] 📋 Single command to run both apps locally: `npm run dev`
-- [ ] 📋 `docker-compose.yml` generated for the chosen database (MongoDB or PostgreSQL) and, for local storage, a volume; MinIO service optional
-- [ ] 📋 Deployment configs and guides:
+- [x] ✅ First-run seed: create admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD`
+- [ ] 🚧 Optional demo data seed (`npm run seed:demo`), with demo images uploaded to the chosen storage (seed exists; demo images are not yet uploaded to the chosen storage)
+- [x] ✅ Single command to run both apps locally: `npm run dev`
+- [x] ✅ `docker-compose.yml` generated for the chosen database (MongoDB or PostgreSQL) and, for local storage, a volume; MinIO service optional
+- [x] ✅ Deployment configs and guides: (`frontend/vercel.json` and `render.yaml` generated by CLI; deployment guides in `/docs/deployment`)
   - Vercel (frontend)
   - Render / Railway (backend)
   - MongoDB Atlas, Neon, Supabase (databases)
   - VPS with Docker and Nginx
-- [ ] 📋 Storage setup guides: Cloudinary account, S3 bucket + IAM + CORS, Cloudflare R2
-- [ ] 📋 Generated project README tailored to the selected features, database, storage, and payments
-- [ ] 📋 Production checklist (HTTPS, secrets, backups, live payment keys, storage CORS)
-- [ ] 📋 `npx create-storeblocks doctor`: checks env, database connection, storage access, and gateway credentials
+- [ ] 🚧 Storage setup guides: Cloudinary account, S3 bucket + IAM + CORS, Cloudflare R2 (in the in-app docs)
+- [x] ✅ Generated project README tailored to the selected features, database, storage, and payments
+- [x] ✅ Production checklist (HTTPS, secrets, backups, live payment keys, storage CORS)
+- [x] ✅ `npx create-storeblocks doctor`: checks env, database connection, storage access, and gateway credentials
 
 **Done when:** a non-developer following the generated README can deploy a store without touching code.
 
@@ -573,36 +802,36 @@ Adapter modules (storage, payments) are variants of a single choice:
 
 ### Documentation
 
-- [ ] 📋 `README.md` with demo GIF, quick start, and feature list
-- [ ] 📋 `CONTRIBUTING.md`: local setup, how to add a module, a database variant, a storage adapter, a payment gateway, a theme, or a layout; commit conventions
-- [ ] 📋 `CODE_OF_CONDUCT.md` (Contributor Covenant)
-- [ ] 📋 `SECURITY.md` with private vulnerability reporting
-- [ ] 📋 Documentation site (Nextra or Docusaurus) on `storeblocks.dev`
-- [ ] 📋 Architecture docs: module manifest, variants, repository contract, storage and payment interfaces
+- [ ] 🚧 `README.md` with demo GIF, quick start, and feature list (README done; demo GIF not yet)
+- [x] ✅ `CONTRIBUTING.md`: local setup, how to add a module, a database variant, a storage adapter, a payment gateway, a theme, or a layout; commit conventions
+- [x] ✅ `CODE_OF_CONDUCT.md` (Contributor Covenant)
+- [x] ✅ `SECURITY.md` with private vulnerability reporting
+- [ ] 🚧 Documentation site (Nextra or Docusaurus) on `storeblocks.dev` (docs pages exist inside the frontend at `/docs`; not yet a separate site)
+- [x] ✅ Architecture docs: module manifest, variants, repository contract, storage and payment interfaces
 
 ### Contributor tooling
 
 - [ ] 📋 Generators: `pnpm new:module <name> --type feature|payment|storage` (scaffolds both database variants and tests)
-- [ ] 📋 Issue templates: bug report, feature request, new module proposal, roadmap proposal
-- [ ] 📋 Pull request template with checklist
+- [x] ✅ Issue templates: bug report, feature request, new module proposal, roadmap proposal
+- [x] ✅ Pull request template with checklist
 - [ ] 📋 Labels: `good first issue`, `help wanted`, `module`, `payment`, `storage`, `database`, `theme`, `docs`
 
 ### CI on every pull request
 
-- [ ] 📋 Lint, format, and type-check
-- [ ] 📋 Manifest validation (schema, `dependsOn` and `uses` references, every `db` variant present)
+- [x] ✅ Lint, format, and type-check (`lint` and `typecheck` run in CI; `format:check` script configured)
+- [x] ✅ Manifest validation (schema, `dependsOn` and `uses` references, every `db` variant present) (runs in `.github/workflows/ci.yml`)
 - [ ] 📋 Unit and integration tests on **both databases**
-- [ ] 📋 Generation matrix: minimal and full feature sets × MongoDB / PostgreSQL × each storage adapter × each payment gateway; each must build and pass tests
+- [x] ✅ Generation matrix: minimal and full feature sets × MongoDB / PostgreSQL × each storage adapter × each payment gateway; each must build and pass tests (`generation-matrix` job in `.github/workflows/ci.yml`)
 - [ ] 📋 Storage and payment adapter contract tests
-- [ ] 📋 `npm audit` and Dependabot alerts
+- [x] ✅ `npm audit` and Dependabot alerts (advisory `npm audit` in CI + `.github/dependabot.yml`)
 
 ### Governance and protection
 
 - [ ] 📋 Branch protection on `main`: required reviews and passing CI
-- [ ] 📋 `CODEOWNERS` for `payments/`, `storage/`, `auth/`, and `packages/cli/`
+- [x] ✅ `CODEOWNERS` for `payments/`, `storage/`, `auth/`, and `packages/cli/`
 - [ ] 📋 Review policy for any new third-party dependency
 - [ ] 📋 Changesets for versioning and automatic CHANGELOG
-- [ ] 📋 npm publishing only from CI with provenance
+- [x] ✅ npm publishing only from CI with provenance (`.github/workflows/release.yml`)
 
 **Done when:** an outside contributor can add a module or adapter by following the docs, and CI catches mistakes without manual testing.
 
@@ -705,6 +934,7 @@ Ideas being considered after the stable release. Priorities will follow communit
 | wishlist | feature | auth, products | db | v0.7 |
 | notifications | feature | orders | — | v0.7 |
 | landing-order | feature | orders | — | v0.7 |
+| landing-content | feature | auth (uses storage) | db | v0.8.5 |
 
 Exactly one storage adapter is selected per project. Any number of payment gateways can be selected (at least one).
 
@@ -780,4 +1010,4 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for setup and guidelines.
 
 ---
 
-*Last updated: October 2026*
+*Last updated: December 2026*
