@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
-import { CheckCircle2, Copy, Download, Minus, Plus, PackageCheck, Send, ShoppingCart, Ticket, Trash2, Truck } from "lucide-react";
+import { CheckCircle2, Copy, Download, Minus, Plus, PackageCheck, Printer, Send, ShoppingCart, Ticket, Trash2, Truck } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import { formatDisplayDate, todayIso } from "@/lib/dates";
 import { downloadCsv, toCsv } from "@/lib/csv";
@@ -57,6 +57,7 @@ import {
   Tr,
   type Tone
 } from "../ui/primitives";
+import { printOrderInvoices } from "../ui/invoice";
 
 /* ============================ Shared ============================ */
 
@@ -607,6 +608,14 @@ function OrderDrawer({ order, data, update, onClose }: { order: DemoOrder; data:
         </form>
       </div>
       <SheetFooter>
+        <button
+          type="button"
+          onClick={() => printOrderInvoices([order], data, `Invoice ${order.orderNumber}`)}
+          className={BUTTON.secondary}
+        >
+          <Printer className="h-4 w-4" aria-hidden="true" />
+          Print invoice
+        </button>
         <button type="button" onClick={onClose} className={BUTTON.secondary}>Cancel</button>
         <button type="submit" form="order-form" className={BUTTON.primary}>Save order</button>
       </SheetFooter>
@@ -1099,6 +1108,8 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
   const [bulkOpen, setBulkOpen] = useState(false);
   const [courierOrders, setCourierOrders] = useState<DemoOrder[] | null>(null);
   const [bulkStatus, setBulkStatus] = useState<OrderStatus>("confirmed");
+  const [printOpen, setPrintOpen] = useState(false);
+  const [printMode, setPrintMode] = useState<"selected" | "all_shown" | OrderStatus>("confirmed");
 
   const range = scope === "all" ? { from: "", to: "" } : scope === "today" ? { from: today, to: today } : { from, to };
   const visible = useMemo(() => {
@@ -1188,6 +1199,18 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
               <Plus className="h-4 w-4" aria-hidden="true" />
               Create bulk order
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPrintMode(selectedVisible.length > 0 ? "selected" : "all_shown");
+                setPrintOpen(true);
+              }}
+              disabled={data.orders.length === 0}
+              className={BUTTON.secondary}
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              Print invoices{selectedVisible.length ? ` (${selectedVisible.length})` : ""}
+            </button>
             <button type="button" onClick={exportCsv} disabled={visible.length === 0} className={BUTTON.secondary}>
               <Download className="h-4 w-4" aria-hidden="true" />
               Export CSV{selectedVisible.length ? ` (${selectedVisible.length})` : ""}
@@ -1270,6 +1293,14 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
               >
                 <Truck className="h-3.5 w-3.5" aria-hidden="true" />
                 Send to courier
+              </button>
+              <button
+                type="button"
+                onClick={() => printOrderInvoices(selectedOrders, data, `Invoices (${selectedOrders.length} selected)`)}
+                className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent"
+              >
+                <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                Print invoices ({selectedOrders.length})
               </button>
               <div className="flex items-center gap-1.5">
                 <div className="w-32">
@@ -1388,11 +1419,22 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
                     </div>
                   </Td>
                   <Td>
-                    <RowActions
-                      name={`order ${o.orderNumber}`}
-                      onEdit={() => setDrawerId(o.id)}
-                      onDelete={() => setPending([o])}
-                    />
+                    <div className="flex items-center justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => printOrderInvoices([o], data, `Invoice ${o.orderNumber}`)}
+                        title={`Print invoice ${o.orderNumber}`}
+                        aria-label={`Print invoice for order ${o.orderNumber}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                      >
+                        <Printer className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <RowActions
+                        name={`order ${o.orderNumber}`}
+                        onEdit={() => setDrawerId(o.id)}
+                        onDelete={() => setPending([o])}
+                      />
+                    </div>
                   </Td>
                 </Tr>
               );
@@ -1433,6 +1475,82 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
             }}
           />
         )}
+      </Sheet>
+
+      <Sheet
+        open={printOpen}
+        title="Print invoices"
+        description="Print selected orders, all shown orders, or every order with a specific status (one invoice per page)."
+        onClose={() => setPrintOpen(false)}
+        width="max-w-lg"
+      >
+        {printOpen && (() => {
+          const ordersForMode =
+            printMode === "selected"
+              ? selectedOrders
+              : printMode === "all_shown"
+                ? visible
+                : data.orders.filter((o) => o.status === printMode);
+          const countFor = (m: "selected" | "all_shown" | OrderStatus) =>
+            m === "selected"
+              ? selectedOrders.length
+              : m === "all_shown"
+                ? visible.length
+                : data.orders.filter((o) => o.status === m).length;
+          const options: { value: "selected" | "all_shown" | OrderStatus; label: string; hint: string }[] = [
+            { value: "selected", label: "Selected orders (checkbox)", hint: `${countFor("selected")} orders` },
+            { value: "all_shown", label: "All currently shown orders", hint: `${countFor("all_shown")} orders` },
+            ...ORDER_STATUS_OPTIONS.map((o) => ({
+              value: o.value as OrderStatus,
+              label: `Status: ${o.label}`,
+              hint: `${countFor(o.value as OrderStatus)} orders`
+            }))
+          ];
+          return (
+            <div className="flex min-h-full flex-col">
+              <div className="space-y-3 px-4 py-6 sm:px-6">
+                {options.map((opt) => {
+                  const count = countFor(opt.value);
+                  const active = printMode === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setPrintMode(opt.value)}
+                      className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm transition-colors ${
+                        active ? "border-primary bg-primary/10 text-foreground" : "border-border/80 bg-background/40 hover:bg-accent"
+                      }`}
+                    >
+                      <span className="font-medium">{opt.label}</span>
+                      <Pill tone={count > 0 ? (active ? "info" : "neutral") : "neutral"}>{opt.hint}</Pill>
+                    </button>
+                  );
+                })}
+              </div>
+              <SheetFooter>
+                <button type="button" onClick={() => setPrintOpen(false)} className={BUTTON.secondary}>Cancel</button>
+                <button
+                  type="button"
+                  disabled={ordersForMode.length === 0}
+                  onClick={() => {
+                    const label =
+                      printMode === "selected"
+                        ? `Invoices (${ordersForMode.length} selected)`
+                        : printMode === "all_shown"
+                          ? `Invoices (${ordersForMode.length} shown)`
+                          : `Invoices - ${printMode} (${ordersForMode.length})`;
+                    printOrderInvoices(ordersForMode, data, label);
+                    setPrintOpen(false);
+                  }}
+                  className={BUTTON.primary}
+                >
+                  <Printer className="h-4 w-4" aria-hidden="true" />
+                  Print {ordersForMode.length} {ordersForMode.length === 1 ? "invoice" : "invoices"}
+                </button>
+              </SheetFooter>
+            </div>
+          );
+        })()}
       </Sheet>
 
       <ConfirmDialog
