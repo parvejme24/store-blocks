@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
-import { Check, CheckCircle2, ChevronDown, Copy, Download, Minus, MoreHorizontal, Plus, PackageCheck, Printer, Send, ShoppingCart, Ticket, Trash2, Truck } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, Copy, Download, Eye, Minus, Pencil, Plus, PackageCheck, Printer, Send, ShoppingCart, Ticket, Trash2, Truck } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import { formatDisplayDate, todayIso } from "@/lib/dates";
 import { downloadCsv, toCsv } from "@/lib/csv";
@@ -1552,18 +1552,36 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
                         onClick={() => printOrderInvoices([o], data, `Invoice ${o.orderNumber}`)}
                         title={`Print invoice ${o.orderNumber}`}
                         aria-label={`Print invoice for order ${o.orderNumber}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <Printer className="h-4 w-4" aria-hidden="true" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setDrawerId(o.id)}
-                        title={`View order ${o.orderNumber} details`}
-                        aria-label={`View full details for order ${o.orderNumber}`}
+                        title={`View order ${o.orderNumber}`}
+                        aria-label={`View order ${o.orderNumber}`}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDrawerId(o.id)}
+                        title={`Edit order ${o.orderNumber}`}
+                        aria-label={`Edit order ${o.orderNumber}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPending([o])}
+                        title={`Delete order ${o.orderNumber}`}
+                        aria-label={`Delete order ${o.orderNumber}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
                   </Td>
