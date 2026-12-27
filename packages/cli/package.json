@@ -1,6 +1,6 @@
 {
   "name": "create-storeblocks",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Scaffold a production-ready, full-stack modular e-commerce store in minutes",
   "bin": {
     "create-storeblocks": "dist/index.js"
@@ -18,7 +18,7 @@
     "url": "git+https://github.com/parvejme24/store-blocks.git",
     "directory": "packages/cli"
   },
-  "homepage": "https://github.com/parvejme24/store-blocks#readme",
+  "homepage": "https://store-blocks.vercel.app/",
   "bugs": {
     "url": "https://github.com/parvejme24/store-blocks/issues"
   },

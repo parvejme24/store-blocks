@@ -3,8 +3,11 @@
 > Scaffold a production-ready, full-stack modular e-commerce store in minutes.
 
 [![npm version](https://img.shields.io/npm/v/create-storeblocks.svg?style=flat-square)](https://www.npmjs.com/package/create-storeblocks)
+[![Live Demo](https://img.shields.io/badge/demo-store--blocks.vercel.app-000000?style=flat-square&logo=vercel&logoColor=white)](https://store-blocks.vercel.app/)
 [![license](https://img.shields.io/npm/l/create-storeblocks.svg?style=flat-square)](https://github.com/parvejme24/store-blocks/blob/main/LICENSE)
 [![GitHub](https://img.shields.io/badge/github-store--blocks-blue?style=flat-square&logo=github)](https://github.com/parvejme24/store-blocks)
+
+[Live Demo](https://store-blocks.vercel.app/) · [Admin Demo](https://store-blocks.vercel.app/admin) · [Documentation](https://store-blocks.vercel.app/docs)
 
 StoreBlocks generates a complete, clean, modular e-commerce solution tailored exactly to your requirements—**with only the code you select**:
 - **Next.js 15 App Router** storefront with Tailwind CSS & Framer Motion
@@ -44,7 +47,7 @@ npx create-storeblocks@latest my-store \
 
 ### ☁️ Media Storage Adapters
 - **Cloudinary**
-- **Amazon S3 / S3-compatible** (Cloudflare R2, DigitalOcean Spaces, MinIO)
+- **Amazon S3 / S3-compatible** (Cloudflare R2, DigitalOcean Spaces, SeaweedFS)
 - **Local Disk Storage** (zero external dependencies)
 
 ### 💳 Payment Gateways
