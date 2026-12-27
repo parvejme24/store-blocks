@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { apiGet } from "@/lib/api";
 import { landingStorageKey } from "@/lib/landing-defaults";
 import { landingContentSchema, type LandingContent, type LandingRecord } from "@/lib/landing-content.schema";
@@ -35,11 +36,53 @@ function withCurrentImages(content: LandingContent, defaults: LandingContent): L
   };
 }
 
+/** Loaded only inside the dashboard preview, so visitors never download the editor. */
+const LiveEditor = dynamic(() => import("./LiveEditor").then((module) => module.LiveEditor), { ssr: false });
+
 const Context = createContext<{ content: LandingContent; demo: boolean } | null>(null);
+
+/** Messages between the dashboard's live preview and this page loaded in its iframe. */
+export type LandingPreviewMessage =
+  | { type: "landing-preview:ready" }
+  | { type: "landing-preview:content"; content: LandingContent }
+  | { type: "landing-preview:scroll"; section: string };
+
+/** `?preview=live` inside the dashboard iframe: content comes from the editor, not storage or the API. */
+const isLivePreview = () => typeof window !== "undefined" && window.parent !== window && new URLSearchParams(window.location.search).get("preview") === "live";
+
+/** Where each dashboard section sits on the page. Sections without a match scroll to the top. */
+const SECTION_TARGETS: Record<string, string> = { footer: "footer", products: "#order", offer: "#order", story: "#details", features: "#details", reviews: "#landing-reviews", faqs: "#landing-faqs" };
+
+function scrollToSection(section: string) {
+  const selector = SECTION_TARGETS[section];
+  const target = selector ? document.querySelector<HTMLElement>(selector) : null;
+  const header = document.querySelector<HTMLElement>("header")?.offsetHeight ?? 0;
+  const top = target ? target.getBoundingClientRect().top + window.scrollY - header - 16 : 0;
+  window.scrollTo({ top: Math.max(0, top), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
 
 export function ManagedLandingFrame({ id, basePath, initial, demo, children }: { id: string; basePath: string; initial: LandingContent; demo: boolean; children: ReactNode }) {
   const [content, setContent] = useState(initial);
+  const [live, setLive] = useState(false);
+
+  // Live preview: render whatever the editor sends, as the owner types.
   useEffect(() => {
+    if (!isLivePreview()) return;
+    setLive(true);
+    const onMessage = (event: MessageEvent<LandingPreviewMessage>) => {
+      if (event.origin !== window.location.origin || event.source !== window.parent) return;
+      const message = event.data;
+      // Not schema-validated: half-typed content (an empty required title) must still preview. Same-origin parent only.
+      if (message?.type === "landing-preview:content" && message.content && typeof message.content === "object") setContent(message.content);
+      if (message?.type === "landing-preview:scroll") scrollToSection(message.section);
+    };
+    window.addEventListener("message", onMessage);
+    window.parent.postMessage({ type: "landing-preview:ready" } satisfies LandingPreviewMessage, window.location.origin);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
+  useEffect(() => {
+    if (isLivePreview()) return;
     let active = true;
     const load = async () => {
       const preview = new URLSearchParams(window.location.search).get("preview") === "1";
@@ -67,6 +110,7 @@ export function ManagedLandingFrame({ id, basePath, initial, demo, children }: {
           <main className="flex-1">{children}</main>
           <LandingFooter name={content.site.name} basePath={basePath} bangla={content.page.locale === "bn"} settings={content.site} />
         </StoreProviders>
+        {live && <LiveEditor />}
       </div>
     </Context.Provider>
   );

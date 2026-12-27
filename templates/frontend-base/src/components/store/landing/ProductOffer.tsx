@@ -7,6 +7,7 @@ import { Check, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import type { TemplateProduct } from "@/templates/types";
 import { SafeImage } from "../SafeImage";
 import { useDemoCart, useStoreBasePath } from "../StoreProviders";
+import { editable, editableProduct, editableSection } from "@/lib/live-edit";
 
 export type OfferCopy = {
   title: string; description: string; total: string; quantity: string;
@@ -61,16 +62,16 @@ export function ProductOffer({ products, copy, locale = "en" }: { products: Temp
   }
 
   return (
-    <section id="order" aria-labelledby="offer-title" className="scroll-mt-36 rounded-3xl border border-border bg-card p-4 sm:p-8">
-      <h2 id="offer-title" className="text-xl font-semibold leading-snug tracking-tight sm:text-2xl">{copy.title}</h2>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{copy.description}</p>
+    <section id="order" {...editableSection("offer", "Order section")} aria-labelledby="offer-title" className="scroll-mt-36 rounded-3xl border border-border bg-card p-4 sm:p-8">
+      <h2 id="offer-title" {...editable("page.offer.title")} className="text-xl font-semibold leading-snug tracking-tight sm:text-2xl">{copy.title}</h2>
+      <p {...editable("page.offer.description", { multiline: true })} className="mt-2 text-sm leading-relaxed text-muted-foreground">{copy.description}</p>
       <ul className="my-6 space-y-4">
         {products.map((product, index) => {
           const line = lineFor(product);
           const inCart = Boolean(line);
           const quantity = line?.quantity ?? quantities[index]!;
           return (
-            <li key={product.id} className={`overflow-hidden rounded-2xl border ${inCart ? "border-primary/40 bg-accent/30" : "border-border bg-background"}`}>
+            <li key={product.id} {...editableProduct(product.id)} className={`overflow-hidden rounded-2xl border ${inCart ? "border-primary/40 bg-accent/30" : "border-border bg-background"}`}>
               <div className="p-4 sm:p-5">
                 <div className="flex items-start gap-4">
                   <div className="h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-muted sm:h-28 sm:w-24">
@@ -106,14 +107,14 @@ export function ProductOffer({ products, copy, locale = "en" }: { products: Temp
         })}
       </ul>
       <div className="flex items-center justify-between gap-4 border-t border-border pt-5">
-        <span className="text-sm text-muted-foreground">{copy.total}</span>
+        <span {...editable("page.offer.total")} className="text-sm text-muted-foreground">{copy.total}</span>
         <span className="text-2xl font-semibold tracking-tight tabular-nums">{money(total)}</span>
       </div>
       {!hasItems && <p role="status" className="mt-3 text-sm text-muted-foreground">{copy.emptyCart ?? "Add a product to your cart to continue."}</p>}
       <div className="mt-5 grid gap-3">
-        <button type="button" disabled={busy || !cart.ready || !hasItems} onClick={() => router.push(`${basePath}/checkout`)} className="btn-brand w-full justify-center py-3.5 disabled:opacity-50">{busy ? copy.busy : copy.buy}<ShoppingBag className="h-4 w-4" aria-hidden="true" /></button>
+        <button type="button" disabled={busy || !cart.ready || !hasItems} onClick={() => router.push(`${basePath}/checkout`)} className="btn-brand w-full justify-center py-3.5 disabled:opacity-50"><span {...editable("page.offer.buy")}>{busy ? copy.busy : copy.buy}</span><ShoppingBag className="h-4 w-4" aria-hidden="true" /></button>
       </div>
-      <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">{copy.delivery}</p>
+      <p {...editable("page.offer.delivery", { multiline: true })} className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">{copy.delivery}</p>
       {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
       {notice && <p role="status" className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm"><Check className="h-4 w-4 text-primary" aria-hidden="true" />{notice}<Link href={`${basePath}/cart`} className="font-medium text-primary underline underline-offset-4">{copy.viewCart}</Link></p>}
     </section>

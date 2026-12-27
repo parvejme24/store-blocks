@@ -4,7 +4,9 @@ import { ArrowRight, Check, PackageCheck, Star } from "lucide-react";
 import { motion } from "motion/react";
 import type { TemplateProduct } from "@/templates/types";
 import { SafeImage } from "../SafeImage";
+import { HeroMedia } from "./HeroMedia";
 import type { ProductLandingCopy } from "./ProductLanding";
+import { editable, editableImage, editableSection } from "@/lib/live-edit";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -52,7 +54,7 @@ function Eyebrow({ text, onImage }: { text: string; onImage?: boolean }) {
   return (
     <span className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium shadow-sm backdrop-blur ${onImage ? "border-white/25 bg-white/10 text-white/90" : "border-border/80 bg-background/70 text-muted-foreground"}`}>
       <span className="relative flex h-2 w-2"><span className={`absolute inline-flex h-full w-full animate-ping rounded-full motion-reduce:animate-none ${onImage ? "bg-white/60" : "bg-primary/60"}`} /><span className={`relative inline-flex h-2 w-2 rounded-full ${onImage ? "bg-white" : "bg-primary"}`} /></span>
-      {text}
+      <span {...editable("page.eyebrow")}>{text}</span>
     </span>
   );
 }
@@ -76,7 +78,7 @@ function Actions({ facts, copy, onImage, center }: { facts: Facts; copy: Product
   return (
     <div className={`flex flex-col gap-3 sm:flex-row sm:items-center ${center ? "sm:justify-center" : ""}`}>
       <a href="#order" className="group btn-brand rounded-full px-7 py-3.5 text-base shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30">
-        {copy.cta}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        <span {...editable("page.cta")}>{copy.cta}</span><ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
       </a>
       <a href="#details" className={onImage
         ? "inline-flex items-center justify-center rounded-full border border-white/30 bg-white/10 px-7 py-3.5 text-base font-semibold text-white backdrop-blur transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
@@ -89,8 +91,8 @@ function Highlights({ items, onImage, center }: { items: string[]; onImage?: boo
   if (!items.length) return null;
   return (
     <ul className={`flex flex-wrap gap-x-6 gap-y-3 border-t pt-6 text-sm ${onImage ? "border-white/20 text-white/90" : "border-border/70 text-foreground/80"} ${center ? "justify-center" : ""}`}>
-      {items.map((item) => <li key={item} className="flex items-center gap-2">
-        <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${onImage ? "bg-white text-foreground" : "bg-primary text-primary-foreground"}`}><Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" /></span>{item}
+      {items.map((item, index) => <li key={index} className="flex items-center gap-2">
+        <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${onImage ? "bg-white text-foreground" : "bg-primary text-primary-foreground"}`}><Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" /></span><span {...editable(`page.features.${index}.title`)}>{item}</span>
       </li>)}
     </ul>
   );
@@ -130,16 +132,16 @@ const headingClass = (bn: boolean) => `text-balance text-4xl tracking-tight sm:t
 function ImmersiveHero({ products, copy }: { products: TemplateProduct[]; copy: ProductLandingCopy }) {
   const facts = heroFacts(products, copy);
   return (
-    <section className="relative isolate flex min-h-[34rem] items-end overflow-hidden rounded-[2rem] bg-foreground text-white sm:min-h-[40rem] lg:items-center">
-      <motion.div initial={{ scale: 1.06 }} animate={{ scale: 1 }} transition={{ duration: 1.4, ease: EASE }} className="absolute inset-0 -z-10">
-        <SafeImage src={copy.image} alt={copy.imageAlt} eager className="h-full w-full" />
+    <section {...editableSection("hero", "Hero")} className="relative isolate flex min-h-[34rem] items-end overflow-hidden rounded-[2rem] bg-foreground text-white sm:min-h-[40rem] lg:items-center">
+      <motion.div initial={{ scale: 1.06 }} animate={{ scale: 1 }} transition={{ duration: 1.4, ease: EASE }} {...editableImage("page.image", "page.imageAlt", "page.video")} className="absolute inset-0 -z-10">
+        <HeroMedia image={copy.image} alt={copy.imageAlt} video={copy.video} locale={copy.locale} eager control="top-right" />
       </motion.div>
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/45 to-black/10 lg:bg-gradient-to-r lg:from-black/80 lg:via-black/45 lg:to-transparent" />
-      <div className="grid w-full gap-10 px-5 py-12 sm:px-10 sm:py-16 lg:grid-cols-[1.1fr_0.9fr] lg:px-14">
-        <div className="max-w-xl space-y-7">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/45 to-black/10 lg:bg-gradient-to-r lg:from-black/80 lg:via-black/45 lg:to-transparent" />
+      <div className="pointer-events-none grid w-full gap-10 px-5 py-12 sm:px-10 sm:py-16 lg:grid-cols-[1.1fr_0.9fr] lg:px-14">
+        <div className="pointer-events-auto max-w-xl space-y-7">
           <Rise index={0}><Eyebrow text={copy.eyebrow} onImage /></Rise>
-          <Rise index={1}><h1 className={`${headingClass(facts.bn)} text-white`}>{copy.title}</h1></Rise>
-          <Rise index={2}><p className="max-w-lg text-pretty text-base leading-relaxed text-white/80 sm:text-lg">{copy.intro}</p></Rise>
+          <Rise index={1}><h1 {...editable("page.title")} className={`${headingClass(facts.bn)} text-white`}>{copy.title}</h1></Rise>
+          <Rise index={2}><p {...editable("page.intro", { multiline: true })} className="max-w-lg text-pretty text-base leading-relaxed text-white/80 sm:text-lg">{copy.intro}</p></Rise>
           <Rise index={3}><Price facts={facts} copy={copy} products={products} onImage /></Rise>
           <Rise index={4}><Actions facts={facts} copy={copy} onImage /></Rise>
           <Rise index={5}><Highlights items={facts.highlights} onImage /></Rise>
@@ -161,7 +163,7 @@ export function LandingHero({ products, copy, variant }: { products: TemplatePro
   const reversed = variant === "reversed";
 
   return (
-    <section className="relative isolate overflow-hidden rounded-[2rem] border border-border/70 bg-gradient-to-br from-accent/70 via-background to-card px-5 py-12 sm:px-10 sm:py-16 lg:px-14 lg:py-20">
+    <section {...editableSection("hero", "Hero")} className="relative isolate overflow-hidden rounded-[2rem] border border-border/70 bg-gradient-to-br from-accent/70 via-background to-card px-5 py-12 sm:px-10 sm:py-16 lg:px-14 lg:py-20">
       {/* Decorative background: soft colour glows and a faint dot grid. */}
       <div aria-hidden="true" className={`pointer-events-none absolute -top-32 -z-10 h-[28rem] w-[28rem] rounded-full bg-primary/15 blur-3xl ${reversed ? "-left-24" : "-right-24"}`} />
       <div aria-hidden="true" className={`pointer-events-none absolute -bottom-40 -z-10 h-[26rem] w-[26rem] rounded-full bg-accent blur-3xl ${reversed ? "-right-24" : "-left-24"}`} />
@@ -170,8 +172,8 @@ export function LandingHero({ products, copy, variant }: { products: TemplatePro
       <div className={centered ? "space-y-12 sm:space-y-16" : `grid items-center gap-12 lg:gap-16 ${reversed ? "lg:grid-cols-[0.95fr_1.05fr]" : "lg:grid-cols-[1.05fr_0.95fr]"}`}>
         <div className={centered ? "mx-auto max-w-3xl text-center" : `max-w-xl ${reversed ? "lg:order-2 lg:ml-auto" : ""}`}>
           <Rise index={0}><Eyebrow text={copy.eyebrow} /></Rise>
-          <Rise index={1}><h1 className={`mt-6 text-foreground ${headingClass(facts.bn)}`}>{copy.title}</h1></Rise>
-          <Rise index={2}><p className={`mt-6 max-w-lg text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg ${centered ? "mx-auto" : ""}`}>{copy.intro}</p></Rise>
+          <Rise index={1}><h1 {...editable("page.title")} className={`mt-6 text-foreground ${headingClass(facts.bn)}`}>{copy.title}</h1></Rise>
+          <Rise index={2}><p {...editable("page.intro", { multiline: true })} className={`mt-6 max-w-lg text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg ${centered ? "mx-auto" : ""}`}>{copy.intro}</p></Rise>
           <Rise index={3} className="mt-8"><Price facts={facts} copy={copy} products={products} center={centered} /></Rise>
           <Rise index={4} className="mt-8"><Actions facts={facts} copy={copy} center={centered} /></Rise>
           <Rise index={5} className="mt-9"><Highlights items={facts.highlights} center={centered} /></Rise>
@@ -181,8 +183,8 @@ export function LandingHero({ products, copy, variant }: { products: TemplatePro
           className={`relative ${centered ? "mx-auto w-full max-w-5xl" : reversed ? "mx-auto w-full max-w-md lg:order-1 lg:ml-4 lg:mr-auto" : "mx-auto w-full max-w-md lg:ml-auto lg:mr-4"}`}>
           {/* Tilted plate behind the photo for depth. */}
           <div aria-hidden="true" className={`absolute inset-0 -z-10 rounded-[1.75rem] bg-primary/15 ${reversed ? "-translate-x-3 translate-y-3 -rotate-2 sm:-translate-x-5 sm:translate-y-5 sm:-rotate-3" : centered ? "translate-y-3 rotate-1" : "translate-x-3 translate-y-3 rotate-2 sm:translate-x-5 sm:translate-y-5 sm:rotate-3"}`} />
-          <div className={`relative overflow-hidden rounded-[1.75rem] bg-muted shadow-2xl shadow-foreground/10 ring-1 ring-foreground/5 ${centered ? "aspect-[16/9] sm:aspect-[21/9]" : "aspect-[4/5]"}`}>
-            <SafeImage src={copy.image} alt={copy.imageAlt} eager className="h-full w-full" />
+          <div {...editableImage("page.image", "page.imageAlt", "page.video")} className={`relative overflow-hidden rounded-[1.75rem] bg-muted shadow-2xl shadow-foreground/10 ring-1 ring-foreground/5 ${centered ? "aspect-[16/9] sm:aspect-[21/9]" : "aspect-[4/5]"}`}>
+            <HeroMedia image={copy.image} alt={copy.imageAlt} video={copy.video} locale={copy.locale} eager />
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-foreground/25 to-transparent" />
           </div>
           <FloatingProduct facts={facts} className={reversed ? "-bottom-5 right-3 sm:-right-8 sm:bottom-8" : "-bottom-5 left-3 sm:-left-8 sm:bottom-8"} />

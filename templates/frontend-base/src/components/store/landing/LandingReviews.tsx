@@ -7,6 +7,7 @@ import { Play, Quote, Star } from "lucide-react";
 import { Reveal } from "@/components/motion/Reveal";
 import { ReviewSlider } from "./ReviewSlider";
 import { SafeImage } from "../SafeImage";
+import { editable, editableItem } from "@/lib/live-edit";
 
 export type LandingReviewsCopy = {
   eyebrow: string; title: string; intro: string; textTitle: string; videoTitle: string;
@@ -23,7 +24,7 @@ function videoSource(url: string): { kind: "youtube" | "file"; url: string } | n
   return source.kind === "youtube" ? { kind: "youtube", url: youtubeEmbed(source.id, { autoplay: 1 }) } : source;
 }
 
-function VideoReview({ review, copy, playing, onPlay, onStop }: { review: LandingReviewsCopy["videos"][number]; copy: LandingReviewsCopy; playing: boolean; onPlay: () => void; onStop: () => void }) {
+function VideoReview({ review, index, copy, playing, onPlay, onStop }: { review: LandingReviewsCopy["videos"][number]; index: number; copy: LandingReviewsCopy; playing: boolean; onPlay: () => void; onStop: () => void }) {
   const element = useRef<HTMLElement>(null);
   const [failed, setFailed] = useState(false);
   const reduceMotion = useReducedMotion();
@@ -35,7 +36,7 @@ function VideoReview({ review, copy, playing, onPlay, onStop }: { review: Landin
     return () => observer.disconnect();
   }, [playing, onStop]);
   return (
-    <article ref={element} className="overflow-hidden rounded-2xl border border-border bg-card">
+    <article ref={element} {...editableItem("page.reviews.videos", index, "Video review")} className="overflow-hidden rounded-2xl border border-border bg-card">
       <div className="relative aspect-video overflow-hidden bg-muted">
         <AnimatePresence initial={false} mode="wait">
           {playing && source && !failed ? (
@@ -61,8 +62,8 @@ function VideoReview({ review, copy, playing, onPlay, onStop }: { review: Landin
         </AnimatePresence>
       </div>
       <div className="space-y-2 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{review.author}</p>{review.sample && <span className="rounded-full bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground">{copy.sampleLabel}</span>}</div>
-        <h4 className="text-sm font-semibold leading-relaxed">{review.title}</h4>
+        <div className="flex flex-wrap items-center justify-between gap-2"><p {...editable(`page.reviews.videos.${index}.author`)} className="text-xs text-muted-foreground">{review.author}</p>{review.sample && <span className="rounded-full bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground">{copy.sampleLabel}</span>}</div>
+        <h4 {...editable(`page.reviews.videos.${index}.title`)} className="text-sm font-semibold leading-relaxed">{review.title}</h4>
         {review.transcript && <details className="pt-1 text-sm text-muted-foreground"><summary className="cursor-pointer">Transcript</summary><p className="mt-2 whitespace-pre-line leading-relaxed">{review.transcript}</p></details>}
       </div>
     </article>
@@ -75,15 +76,15 @@ export function LandingReviews({ copy }: { copy: LandingReviewsCopy }) {
   return (
     <section aria-labelledby="landing-reviews-title" className="space-y-10">
       <Reveal className="mx-auto max-w-2xl text-center">
-        <p className="text-xs font-medium uppercase tracking-[0.15em] text-primary">{copy.eyebrow}</p>
-        <h2 id="landing-reviews-title" className="mt-3 text-3xl font-semibold leading-snug tracking-tight sm:text-4xl">{copy.title}</h2>
-        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{copy.intro}</p>
+        <p {...editable("page.reviews.eyebrow")} className="text-xs font-medium uppercase tracking-[0.15em] text-primary">{copy.eyebrow}</p>
+        <h2 id="landing-reviews-title" {...editable("page.reviews.title")} className="mt-3 text-3xl font-semibold leading-snug tracking-tight sm:text-4xl">{copy.title}</h2>
+        <p {...editable("page.reviews.intro", { multiline: true })} className="mt-4 text-sm leading-relaxed text-muted-foreground">{copy.intro}</p>
       </Reveal>
-      {copy.videos.length > 0 && <ReviewSlider title={copy.videoTitle} columns={2} previous={copy.previousLabel} next={copy.nextLabel} items={copy.videos.map((review) => ({ id: review.id, content: <VideoReview review={review} copy={copy} playing={activeVideo === review.id} onPlay={() => setActiveVideo(review.id)} onStop={() => setActiveVideo((current) => current === review.id ? null : current)} /> }))} />}
-      {copy.text.length > 0 && <ReviewSlider title={copy.textTitle} previous={copy.previousLabel} next={copy.nextLabel} items={copy.text.map((review) => ({ id: review.id, content: <article className="flex h-full flex-col rounded-2xl border border-border bg-card p-6">
+      {copy.videos.length > 0 && <ReviewSlider title={copy.videoTitle} titleProps={editable("page.reviews.videoTitle")} columns={2} previous={copy.previousLabel} next={copy.nextLabel} items={copy.videos.map((review, index) => ({ id: review.id, content: <VideoReview review={review} index={index} copy={copy} playing={activeVideo === review.id} onPlay={() => setActiveVideo(review.id)} onStop={() => setActiveVideo((current) => current === review.id ? null : current)} /> }))} />}
+      {copy.text.length > 0 && <ReviewSlider title={copy.textTitle} titleProps={editable("page.reviews.textTitle")} previous={copy.previousLabel} next={copy.nextLabel} items={copy.text.map((review, index) => ({ id: review.id, content: <article {...editableItem("page.reviews.text", index, "Review")} className="flex h-full flex-col rounded-2xl border border-border bg-card p-6">
         <div className="flex items-center justify-between gap-3"><span className="flex gap-1" aria-label={`${review.rating} / 5`}>{Array.from({ length: 5 }, (_, i) => <Star key={i} className={`h-3.5 w-3.5 ${i < Math.round(Math.max(0, Math.min(5, review.rating))) ? "fill-primary text-primary" : "text-border"}`} aria-hidden="true" />)}</span><Quote className="h-5 w-5 text-primary/30" aria-hidden="true" /></div>
-        <blockquote className="mb-6 mt-5 flex-1 text-sm leading-relaxed">{review.quote}</blockquote>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4"><p className="text-xs font-medium">{review.author}</p>{review.sample && <span className="rounded-full bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground">{copy.sampleLabel}</span>}</div>
+        <blockquote {...editable(`page.reviews.text.${index}.quote`, { multiline: true })} className="mb-6 mt-5 flex-1 text-sm leading-relaxed">{review.quote}</blockquote>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4"><p {...editable(`page.reviews.text.${index}.author`)} className="text-xs font-medium">{review.author}</p>{review.sample && <span className="rounded-full bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground">{copy.sampleLabel}</span>}</div>
       </article> }))} />}
     </section>
   );

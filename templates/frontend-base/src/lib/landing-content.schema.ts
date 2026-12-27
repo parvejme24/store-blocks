@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseVideo } from "./video";
 const text = z.string().max(5000);
 const short = z.string().max(240);
 const url = z.string().max(2048).refine((value) => !value || /^\/(?!\/)/.test(value) || /^https?:\/\//i.test(value), "Use an image path or an HTTP(S) URL");
@@ -20,7 +21,7 @@ export const LANDING_LAYOUTS = ["classic", "spotlight", "immersive", "showcase"]
 export type LandingLayout = (typeof LANDING_LAYOUTS)[number];
 export const landingContentSchema = z.object({
   site: z.object({ name: short.min(1), tagline: short, description: text, logoUrl: url, phoneDisplay: short, phoneTel: short, email: z.string().email(), footerNote: text, orderLabel: short, cartLabel: short, trackLabel: short, socialLinks: z.array(social).max(5), tokens }),
-  page: z.object({ locale: z.enum(["en", "bn"]), layout: z.enum(LANDING_LAYOUTS).optional(), heroLayout: z.enum(["editorial", "centered"]).optional(), imageCredit: z.object({ name: short, href: url }).optional(), eyebrow: short, title: short.min(1), intro: text, image: url, imageAlt: short, cta: short,
+  page: z.object({ locale: z.enum(["en", "bn"]), layout: z.enum(LANDING_LAYOUTS).optional(), heroLayout: z.enum(["editorial", "centered"]).optional(), imageCredit: z.object({ name: short, href: url }).optional(), eyebrow: short, title: short.min(1), intro: text, image: url, video: url.refine((value) => !value || parseVideo(value) !== null, "Use a YouTube link or an .mp4, .webm or .ogv video file").optional(), imageAlt: short, cta: short,
     storyEyebrow: short, storyTitle: short, story: text, storyImage: url.optional(), storyImageAlt: short.optional(), features: z.array(z.object({ title: short, body: text })).max(30), faqTitle: short, faqs: z.array(z.object({ question: short.min(1), answer: text })).max(100), offer, reviews: reviews.optional() }),
   productIds: z.array(short.min(1)).max(12),
   demoProducts: z.array(product).max(12),

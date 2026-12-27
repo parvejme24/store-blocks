@@ -5,7 +5,7 @@ import { animate, useReducedMotion } from "motion/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 /** Native touch scrolling with Motion-powered previous/next controls. No autoplay. */
-export function ReviewSlider({ title, items, columns = 3, previous = "Previous reviews", next = "Next reviews" }: { title: string; items: { id: string; content: ReactNode }[]; columns?: 2 | 3; previous?: string; next?: string }) {
+export function ReviewSlider({ title, items, columns = 3, previous = "Previous reviews", next = "Next reviews", titleProps }: { title: string; items: { id: string; content: ReactNode }[]; columns?: 2 | 3; previous?: string; next?: string; /** Extra attributes for the heading, e.g. on-page editor markers. */ titleProps?: Record<string, string> }) {
   const id = useId();
   const viewport = useRef<HTMLDivElement>(null);
   const animation = useRef<ReturnType<typeof animate> | null>(null);
@@ -32,7 +32,7 @@ export function ReviewSlider({ title, items, columns = 3, previous = "Previous r
   return (
     <div role="region" aria-roledescription="carousel" aria-labelledby={`${id}-title`}>
       <div className="mb-5 flex items-center justify-between gap-4">
-        <h3 id={`${id}-title`} className="text-lg font-semibold">{title}</h3>
+        <h3 id={`${id}-title`} {...titleProps} className="text-lg font-semibold">{title}</h3>
         {!(edges.start && edges.end) && <div className="flex gap-2">
           <button type="button" aria-label={previous} aria-controls={id} disabled={edges.start} onClick={() => move(-1)} className="flex h-11 w-11 items-center justify-center rounded-full border border-border hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
           <button type="button" aria-label={next} aria-controls={id} disabled={edges.end} onClick={() => move(1)} className="flex h-11 w-11 items-center justify-center rounded-full border border-border hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
