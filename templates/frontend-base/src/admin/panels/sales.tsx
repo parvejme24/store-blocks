@@ -1117,7 +1117,12 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
     if (scope === "today" && !today) return [];
     return data.orders
       .filter((o) => (!range.from || o.createdAt >= range.from) && (!range.to || o.createdAt <= range.to))
-      .filter((o) => o.orderNumber.includes(query) || o.customer.toLowerCase().includes(query.toLowerCase()));
+      .filter(
+        (o) =>
+          o.orderNumber.includes(query) ||
+          o.customer.toLowerCase().includes(query.toLowerCase()) ||
+          o.phone.toLowerCase().includes(query.toLowerCase())
+      );
     // range is derived from scope/today/from/to, which are the real dependencies here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.orders, scope, today, from, to, query]);
@@ -1334,7 +1339,7 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
           })}
         </div>
 
-        <Toolbar search={query} onSearch={setQuery} placeholder="Search order or customer" />
+        <Toolbar search={query} onSearch={setQuery} placeholder="Search order, customer, or phone" />
 
         {/* Bulk bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/80 bg-background/40 px-4 py-2.5 text-sm">
@@ -1438,7 +1443,7 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
                   <Td label="Customer">
                     <span className="min-w-0 text-right">
                       <span className="block font-medium">{o.customer}</span>
-                      <span className="block text-xs text-muted-foreground">{o.city}</span>
+                      <span className="block font-mono text-xs text-muted-foreground">{o.phone}</span>
                     </span>
                   </Td>
                   <Td label="Items" className="tabular-nums">{o.items.reduce((s, i) => s + i.quantity, 0)}</Td>
