@@ -197,8 +197,15 @@ function SettingsForm({ data, update }: { data: DemoDataset; update: DemoUpdate 
       className="space-y-6"
     >
       <Panel title="Business details" description="Appears on receipts, invoices and the storefront footer.">
-        <div className="grid gap-6 lg:grid-cols-[14rem_1fr]">
-          <ImageUploader label="Store logo" value={logo} onChange={(image) => { setLogo(image); setSaved(false); }} aspect="aspect-square" hint="Square, 512 px" />
+        <div className="grid gap-6 lg:grid-cols-[15rem_1fr] lg:items-start">
+          <ImageUploader
+            label="Store logo"
+            value={logo}
+            onChange={(image) => { setLogo(image); setSaved(false); }}
+            aspect="aspect-square"
+            hint="PNG/SVG, 512 px"
+            fit="contain"
+          />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Store name" error={errors.storeName}>
               <input value={values.storeName} onChange={(e) => set("storeName", e.target.value)} className={INPUT} aria-invalid={!!errors.storeName} />

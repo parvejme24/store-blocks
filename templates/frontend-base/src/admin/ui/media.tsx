@@ -57,13 +57,16 @@ export function ImageUploader({
   value,
   onChange,
   aspect = "aspect-square",
-  hint = "PNG, JPG or WebP, up to 2 MB."
+  hint = "PNG, JPG or WebP, up to 2 MB.",
+  fit = "cover"
 }: {
   label: string;
   value: MediaImage | null;
   onChange: (image: MediaImage | null) => void;
   aspect?: string;
   hint?: string;
+  /** Use "contain" for logos so wide/tall marks are never cropped. */
+  fit?: "cover" | "contain";
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -98,18 +101,35 @@ export function ImageUploader({
         } ${value ? "border-solid" : ""}`}
       >
         {value ? (
-          <div className={`relative ${aspect} w-full max-w-[14rem] overflow-hidden`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={value.url} alt={value.alt} className="h-full w-full object-cover" />
-            <div className="absolute inset-x-0 bottom-0 flex justify-end gap-2 bg-gradient-to-t from-background/90 to-transparent p-3 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100">
-              <button type="button" onClick={() => input.current?.click()} className={`${BUTTON.secondary} h-8 px-3 text-xs`}>
-                Replace
-              </button>
-              <button type="button" onClick={() => onChange(null)} className={`${BUTTON.danger} h-8 px-3 text-xs`}>
-                Remove
-              </button>
+          fit === "contain" ? (
+            <div className="flex flex-col items-center gap-3 p-4">
+              <div className={`relative flex ${aspect} w-full max-w-[12rem] items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-muted/30 p-3`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={value.url} alt={value.alt} className="max-h-full max-w-full object-contain" />
+              </div>
+              <div className="flex w-full justify-center gap-2">
+                <button type="button" onClick={() => input.current?.click()} className={`${BUTTON.secondary} h-8 px-3 text-xs`}>
+                  Replace
+                </button>
+                <button type="button" onClick={() => onChange(null)} className={`${BUTTON.danger} h-8 px-3 text-xs`}>
+                  Remove
+                </button>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className={`relative ${aspect} w-full overflow-hidden`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={value.url} alt={value.alt} className="h-full w-full object-cover" />
+              <div className="absolute inset-x-0 bottom-0 flex justify-end gap-2 bg-gradient-to-t from-background/90 to-transparent p-3 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100">
+                <button type="button" onClick={() => input.current?.click()} className={`${BUTTON.secondary} h-8 px-3 text-xs`}>
+                  Replace
+                </button>
+                <button type="button" onClick={() => onChange(null)} className={`${BUTTON.danger} h-8 px-3 text-xs`}>
+                  Remove
+                </button>
+              </div>
+            </div>
+          )
         ) : (
           <button
             type="button"
