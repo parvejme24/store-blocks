@@ -93,11 +93,11 @@
   2. Use Next.js `<Image>` optimization for S3 and local images (already configured with provider-specific `remotePatterns` by the CLI).
 - **Done when:** Storefront images serve optimized sizes/formats across all three storage providers.
 
-### 2.6 Add storage adapter contract tests against MinIO in CI
+### 2.6 Add storage adapter contract tests against S3 (SeaweedFS) in CI
 - **Type:** Code (`.github/workflows/ci.yml`, `packages/module-kit/`)
-- **Current status:** `✅` `service-health` job with `mongo:7`, `postgres:16-alpine`, and `minio/minio` service containers added to `.github/workflows/ci.yml`.
+- **Current status:** `✅` `service-health` job with `mongo:7`, `postgres:16-alpine`, and `chrislusf/seaweedfs:latest` (S3-compatible on port 9000) service containers added to `.github/workflows/ci.yml`.
 - **Steps:**
-  1. Add a `minio/minio` service container to CI.
+  1. Add a `chrislusf/seaweedfs` S3 service container to CI (replaces removed `minio/minio`).
   2. Run the `StorageAdapter` contract suite against Local disk and MinIO (plus mocked Cloudinary).
 - **Done when:** All storage adapter contract tests run automatically on every PR.
 

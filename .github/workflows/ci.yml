@@ -131,21 +131,18 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-      minio:
-        image: minio/minio:latest
-        env:
-          MINIO_ROOT_USER: minioadmin
-          MINIO_ROOT_PASSWORD: minioadminpassword
+      s3:
+        image: chrislusf/seaweedfs:latest
         ports:
           - 9000:9000
         options: >-
-          --entrypoint /bin/sh -c "minio server /data"
+          --entrypoint /bin/sh -c "weed server -s3 -s3.port=9000 -dir=/data"
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify MongoDB, PostgreSQL, and MinIO ports are reachable
+      - name: Verify MongoDB, PostgreSQL, and S3 (SeaweedFS) ports are reachable
         run: |
           nc -z localhost 27017
           nc -z localhost 5432
