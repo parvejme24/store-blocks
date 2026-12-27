@@ -1237,17 +1237,20 @@ export function InventoryPanel({ data, update }: { data: DemoDataset; update: De
                 className={`${INPUT} pl-8 py-1.5 text-xs`}
               />
             </div>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-              className={`${INPUT} py-1.5 text-xs w-auto`}
-            >
-              <option value="stock-asc">Stock: Low to High</option>
-              <option value="stock-desc">Stock: High to Low</option>
-              <option value="price-desc">Price: High to Low</option>
-              <option value="margin-desc">Margin: High to Low</option>
-              <option value="name">Name A-Z</option>
-            </select>
+            <div className="w-48 shrink-0">
+              <Select<"stock-asc" | "stock-desc" | "price-desc" | "margin-desc" | "name">
+                label="Sort inventory"
+                value={sortBy}
+                options={[
+                  { value: "stock-asc", label: "Stock: Low to High" },
+                  { value: "stock-desc", label: "Stock: High to Low" },
+                  { value: "price-desc", label: "Price: High to Low" },
+                  { value: "margin-desc", label: "Margin: High to Low" },
+                  { value: "name", label: "Name A–Z" }
+                ]}
+                onChange={setSortBy}
+              />
+            </div>
           </div>
         </div>
 
