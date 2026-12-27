@@ -225,6 +225,145 @@ function calcOrderTotals(items: DemoOrderItem[], shippingMinor: number, discount
   return { subtotalMinor, taxMinor, totalMinor };
 }
 
+function OrderDetailsView({
+  order,
+  data,
+  onEdit,
+  onDelete,
+  onClose
+}: {
+  order: DemoOrder;
+  data: DemoDataset;
+  onEdit: () => void;
+  onDelete?: () => void;
+  onClose: () => void;
+}) {
+  const currency = order.currency || data.settings.currency;
+  const shipment = data.shipments.find((s) => s.orderId === order.id);
+  const codDue = order.paymentMethod === "cod" && order.paymentStatus !== "paid" ? order.totalMinor : 0;
+
+  return (
+    <div className="flex min-h-full flex-col">
+      <div className="space-y-6 px-4 py-6 sm:px-6">
+        {/* Status & timeline */}
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Order status & timeline</h3>
+            <div className="flex items-center gap-2">
+              <Pill tone={PAYMENT_TONE[order.paymentStatus]}>{order.paymentStatus}</Pill>
+              <Pill tone={ORDER_TONE[order.status]}>{order.status}</Pill>
+            </div>
+          </div>
+          <div className="rounded-xl border border-border/80 bg-background/40 p-4">
+            <OrderDetailTimeline order={order} />
+          </div>
+        </section>
+
+        {/* Customer & delivery details */}
+        <section className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2 rounded-xl border border-border/80 bg-background/40 p-4 text-sm">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Customer & Delivery</h3>
+            <p className="font-semibold text-foreground">{order.customer}</p>
+            <p className="font-mono text-xs text-muted-foreground">{order.phone}</p>
+            {order.email && <p className="text-xs text-muted-foreground">{order.email}</p>}
+            <p className="pt-1 text-xs leading-relaxed text-foreground">
+              {order.address}
+              {order.city ? `, ${order.city}` : ""}
+            </p>
+          </div>
+          <div className="space-y-2 rounded-xl border border-border/80 bg-background/40 p-4 text-sm">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Payment & Courier</h3>
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">Payment method</span>
+              <span className="font-medium">{PAYMENT_METHOD_LABEL[order.paymentMethod] ?? order.paymentMethod}</span>
+            </div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">Payment status</span>
+              <span className="font-medium capitalize">{order.paymentStatus}</span>
+            </div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">Courier</span>
+              <span className="font-medium">{shipment ? shipment.courier : "Not assigned"}</span>
+            </div>
+            {shipment && (
+              <>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Tracking ID</span>
+                  <span className="font-mono font-semibold">{shipment.trackingCode}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Shipment status</span>
+                  <Pill tone={SHIPMENT_TONE[shipment.status]}>{SHIPMENT_LABEL[shipment.status]}</Pill>
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+
+        {/* Items (read-only) */}
+        <section className="space-y-3">
+          <h3 className="text-sm font-semibold">Order items</h3>
+          <ul className="divide-y divide-border/70 rounded-xl border border-border/80">
+            {order.items.map((item) => (
+              <li key={item.productId} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{item.name}</p>
+                  <p className="font-mono text-xs text-muted-foreground">
+                    {item.sku} · {item.quantity} × {formatPrice(item.unitMinor, currency)}
+                  </p>
+                </div>
+                <span className="shrink-0 font-medium tabular-nums">{formatPrice(item.unitMinor * item.quantity, currency)}</span>
+              </li>
+            ))}
+          </ul>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-xl bg-muted/40 p-4 text-sm sm:grid-cols-4">
+            <div><dt className="text-xs text-muted-foreground">Subtotal</dt><dd className="tabular-nums">{formatPrice(order.subtotalMinor, currency)}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Discount{order.couponCode ? ` · ${order.couponCode}` : ""}</dt><dd className="tabular-nums">−{formatPrice(order.discountMinor, currency)}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Shipping & tax</dt><dd className="tabular-nums">{formatPrice(order.shippingMinor + order.taxMinor, currency)}</dd></div>
+            <div><dt className="text-xs font-semibold text-foreground">Total</dt><dd className="font-semibold tabular-nums">{formatPrice(order.totalMinor, currency)}</dd></div>
+          </dl>
+          {codDue > 0 && (
+            <div className="flex items-center justify-between rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-sm">
+              <span className="font-medium text-amber-700 dark:text-amber-400">COD amount to collect</span>
+              <span className="font-semibold tabular-nums text-amber-700 dark:text-amber-400">{formatPrice(codDue, currency)}</span>
+            </div>
+          )}
+        </section>
+
+        {/* Internal notes */}
+        {order.notes && (
+          <section className="space-y-2 rounded-xl border border-border/80 bg-background/40 p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Internal notes</h3>
+            <p className="text-sm leading-relaxed text-foreground">{order.notes}</p>
+          </section>
+        )}
+      </div>
+
+      <SheetFooter>
+        {onDelete && (
+          <button type="button" onClick={onDelete} className={`${BUTTON.danger} sm:mr-auto`}>
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Delete
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => printOrderInvoices([order], data, `Invoice ${order.orderNumber}`)}
+          className={BUTTON.secondary}
+        >
+          <Printer className="h-4 w-4" aria-hidden="true" />
+          Print invoice
+        </button>
+        <button type="button" onClick={onClose} className={BUTTON.secondary}>Close</button>
+        <button type="button" onClick={onEdit} className={BUTTON.primary}>
+          <Pencil className="h-4 w-4" aria-hidden="true" />
+          Edit order
+        </button>
+      </SheetFooter>
+    </div>
+  );
+}
+
 function OrderDrawer({ order, data, update, onClose, onDelete }: { order: DemoOrder; data: DemoDataset; update: DemoUpdate; onClose: () => void; onDelete?: () => void }) {
   const shipment = data.shipments.find((s) => s.orderId === order.id);
   const [items, setItems] = useState<DemoOrderItem[]>(order.items);
@@ -1134,6 +1273,7 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
   const [to, setTo] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [drawerId, setDrawerId] = useState<string | null>(null);
+  const [drawerMode, setDrawerMode] = useState<"view" | "edit">("view");
   const [pending, setPending] = useState<DemoOrder[] | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [courierOrders, setCourierOrders] = useState<DemoOrder[] | null>(null);
@@ -1558,7 +1698,10 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
                       </button>
                       <button
                         type="button"
-                        onClick={() => setDrawerId(o.id)}
+                        onClick={() => {
+                          setDrawerMode("view");
+                          setDrawerId(o.id);
+                        }}
                         title={`View order ${o.orderNumber}`}
                         aria-label={`View order ${o.orderNumber}`}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -1567,7 +1710,10 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
                       </button>
                       <button
                         type="button"
-                        onClick={() => setDrawerId(o.id)}
+                        onClick={() => {
+                          setDrawerMode("edit");
+                          setDrawerId(o.id);
+                        }}
                         title={`Edit order ${o.orderNumber}`}
                         aria-label={`Edit order ${o.orderNumber}`}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -1593,12 +1739,12 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
       </Panel>
 
       <Sheet open={!!drawerOrder} title={drawerOrder ? `Order ${drawerOrder.orderNumber}` : "Order"} description={drawerOrder ? `${drawerOrder.customer} · placed ${formatDisplayDate(drawerOrder.createdAt)}` : undefined} onClose={() => setDrawerId(null)} width="max-w-2xl">
-        {drawerOrder && (
-          <OrderDrawer
-            key={drawerOrder.id}
+        {drawerOrder && drawerMode === "view" ? (
+          <OrderDetailsView
+            key={`view-${drawerOrder.id}`}
             order={drawerOrder}
             data={data}
-            update={update}
+            onEdit={() => setDrawerMode("edit")}
             onClose={() => setDrawerId(null)}
             onDelete={() => {
               const target = drawerOrder;
@@ -1606,6 +1752,21 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
               setPending([target]);
             }}
           />
+        ) : (
+          drawerOrder && (
+            <OrderDrawer
+              key={`edit-${drawerOrder.id}`}
+              order={drawerOrder}
+              data={data}
+              update={update}
+              onClose={() => setDrawerId(null)}
+              onDelete={() => {
+                const target = drawerOrder;
+                setDrawerId(null);
+                setPending([target]);
+              }}
+            />
+          )
         )}
       </Sheet>
 
