@@ -70,6 +70,15 @@ export const ORDER_TONE: Record<OrderStatus, Tone> = {
   cancelled: "bad"
 };
 
+const ORDER_STATUS_BADGE_CLASS: Record<OrderStatus, string> = {
+  pending: "border-amber-500/30 bg-amber-500/12 text-amber-700 dark:text-amber-400",
+  confirmed: "border-primary/30 bg-primary/12 text-primary",
+  processing: "border-primary/30 bg-primary/12 text-primary",
+  shipped: "border-sky-500/30 bg-sky-500/12 text-sky-700 dark:text-sky-400",
+  delivered: "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400",
+  cancelled: "border-destructive/30 bg-destructive/12 text-destructive"
+};
+
 export const PAYMENT_TONE: Record<PaymentStatus, Tone> = { unpaid: "warn", paid: "good", refunded: "neutral" };
 
 const SHIPPED_STATES: OrderStatus[] = ["shipped", "delivered"];
@@ -1459,36 +1468,40 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
                       <button
                         type="button"
                         onClick={() => setCourierOrders([o])}
-                        className="flex flex-col items-end gap-0.5 text-right hover:opacity-80 lg:items-start lg:text-left"
-                        title="Update courier"
+                        className="group inline-flex min-w-[128px] items-center gap-2 rounded-lg border border-border/80 bg-background/70 px-2.5 py-1.5 text-left transition-colors hover:border-primary/40 hover:bg-accent"
+                        title={`Update courier (${sh.status})`}
                       >
-                        <Pill tone={SHIPMENT_TONE[sh.status]}>{sh.courier}</Pill>
-                        <span className="font-mono text-[11px] text-muted-foreground">{sh.trackingCode}</span>
+                        <Truck className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                        <span className="min-w-0">
+                          <span className="block truncate text-xs font-semibold leading-tight text-foreground">{sh.courier}</span>
+                          <span className="block font-mono text-[10px] leading-tight text-muted-foreground">{sh.trackingCode}</span>
+                        </span>
                       </button>
                     ) : (
                       <button
                         type="button"
                         onClick={() => setCourierOrders([o])}
-                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-border/80 bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+                        className="inline-flex h-8 min-w-[128px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-dashed border-border bg-background/40 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:bg-accent hover:text-foreground"
                       >
-                        <Truck className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                        Add
+                        <Truck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        Add courier
                       </button>
                     )}
                   </Td>
                   <Td label="Status" className="lg:whitespace-nowrap">
-                    <div className="flex flex-col items-end gap-1 lg:items-start">
-                      <Pill tone={ORDER_TONE[o.status]}>{o.status}</Pill>
-                      {o.status === "pending" && (
-                        <button
-                          type="button"
-                          onClick={() => applyStatus([o], "confirmed")}
-                          className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-primary hover:underline"
-                        >
-                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                          Confirm
-                        </button>
-                      )}
+                    <div className="flex items-center justify-end gap-1.5 lg:justify-start">
+                      <select
+                        aria-label={`Order status for ${o.orderNumber}`}
+                        value={o.status}
+                        onChange={(e) => applyStatus([o], e.target.value as OrderStatus)}
+                        className={`h-8 cursor-pointer rounded-full border px-3 pr-7 text-xs font-semibold capitalize outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${ORDER_STATUS_BADGE_CLASS[o.status]}`}
+                      >
+                        {ORDER_STATUS_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value} className="bg-popover text-popover-foreground">
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   </Td>
                   <Td className="border-t border-border/50 pt-2.5 lg:border-0 lg:pt-3 lg:whitespace-nowrap">
