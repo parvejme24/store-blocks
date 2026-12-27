@@ -1223,8 +1223,8 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
         }
       >
         {/* Date scope */}
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
-          <div role="group" aria-label="Date range" className="inline-flex w-full rounded-lg border border-border/80 bg-background/40 p-1 sm:w-auto">
+        <div className="flex flex-wrap items-center gap-3">
+          <div role="group" aria-label="Date range" className="inline-flex h-10 w-full items-center rounded-lg border border-border/80 bg-background/40 p-1 sm:w-auto">
             {(
               [
                 ["today", "Today"],
@@ -1237,7 +1237,7 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
                 type="button"
                 aria-pressed={scope === value}
                 onClick={() => setScope(value)}
-                className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors sm:flex-none ${
+                className={`h-full flex-1 rounded-md px-3 text-sm font-medium transition-colors sm:flex-none ${
                   scope === value ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -1246,13 +1246,32 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
             ))}
           </div>
           {scope === "custom" && (
-            <div className="grid grid-cols-2 gap-3 sm:w-[24rem]">
-              <Field label="From">
-                <DatePicker label="From date" value={from} onChange={setFrom} placeholder="Start" />
-              </Field>
-              <Field label="To">
-                <DatePicker label="To date" value={to} onChange={setTo} placeholder="End" />
-              </Field>
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+              <div className="flex min-w-0 flex-1 items-center gap-2 sm:w-48 sm:flex-none">
+                <span className="shrink-0 text-xs font-medium text-muted-foreground">From</span>
+                <div className="min-w-0 flex-1">
+                  <DatePicker label="From date" value={from} onChange={setFrom} placeholder="Start date" />
+                </div>
+              </div>
+              <span className="hidden text-xs text-muted-foreground sm:inline" aria-hidden="true">–</span>
+              <div className="flex min-w-0 flex-1 items-center gap-2 sm:w-48 sm:flex-none">
+                <span className="shrink-0 text-xs font-medium text-muted-foreground">To</span>
+                <div className="min-w-0 flex-1">
+                  <DatePicker label="To date" value={to} onChange={setTo} placeholder="End date" />
+                </div>
+              </div>
+              {(from || to) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFrom("");
+                    setTo("");
+                  }}
+                  className="rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  Clear
+                </button>
+              )}
             </div>
           )}
         </div>
