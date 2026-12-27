@@ -1112,16 +1112,27 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
   const [printMode, setPrintMode] = useState<"selected" | "all_shown" | OrderStatus>("confirmed");
 
   const range = scope === "all" ? { from: "", to: "" } : scope === "today" ? { from: today, to: today } : { from, to };
-  const visible = useMemo(() => {
+  const dateFiltered = useMemo(() => {
     if (scope === "today" && !today) return [];
     return data.orders
       .filter((o) => (!range.from || o.createdAt >= range.from) && (!range.to || o.createdAt <= range.to))
-      .filter((o) => status === "all" || o.status === status)
-      .filter((o) => o.orderNumber.includes(query) || o.customer.toLowerCase().includes(query.toLowerCase()))
-      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+      .filter((o) => o.orderNumber.includes(query) || o.customer.toLowerCase().includes(query.toLowerCase()));
     // range is derived from scope/today/from/to, which are the real dependencies here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.orders, scope, today, from, to, status, query]);
+  }, [data.orders, scope, today, from, to, query]);
+
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: dateFiltered.length };
+    for (const o of ORDER_STATUS_OPTIONS) counts[o.value] = 0;
+    for (const o of dateFiltered) counts[o.status] = (counts[o.status] ?? 0) + 1;
+    return counts;
+  }, [dateFiltered]);
+
+  const visible = useMemo(() => {
+    return dateFiltered
+      .filter((o) => status === "all" || o.status === status)
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+  }, [dateFiltered, status]);
 
   const visibleIds = visible.map((o) => o.id);
   const selectedVisible = selected.filter((id) => visibleIds.includes(id));
@@ -1276,16 +1287,38 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
           )}
         </div>
 
-        <Toolbar search={query} onSearch={setQuery} placeholder="Search order or customer">
-          <div className="w-44">
-            <Select<string>
-              label="Status"
-              value={status}
-              options={[{ value: "all", label: "All statuses" }, ...ORDER_STATUS_OPTIONS.map((o) => ({ value: o.value, label: o.label }))]}
-              onChange={setStatus}
-            />
-          </div>
-        </Toolbar>
+        {/* Status tabs */}
+        <div role="tablist" aria-label="Order status" className="flex w-full gap-1.5 overflow-x-auto pb-1">
+          {[{ value: "all", label: "All" }, ...ORDER_STATUS_OPTIONS].map((tab) => {
+            const active = status === tab.value;
+            const count = statusCounts[tab.value] ?? 0;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setStatus(tab.value)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  active
+                    ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                    : "border-border/80 bg-background/40 text-muted-foreground hover:bg-accent hover:text-foreground"
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums leading-none ${
+                    active ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <Toolbar search={query} onSearch={setQuery} placeholder="Search order or customer" />
 
         {/* Bulk bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/80 bg-background/40 px-4 py-2.5 text-sm">
