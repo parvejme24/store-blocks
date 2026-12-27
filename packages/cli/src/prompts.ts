@@ -1,7 +1,7 @@
 import * as p from "@clack/prompts";
 import pc from "picocolors";
 import path from "node:path";
-import { Layout, UserChoices } from "./types.js";
+import { Layout, SiteType, UserChoices } from "./types.js";
 
 export async function runInteractivePrompts(defaultName?: string): Promise<UserChoices> {
   p.intro(pc.bgCyan(pc.black(" StoreBlocks — E-Commerce Project Scaffolder ")));
@@ -24,6 +24,21 @@ export async function runInteractivePrompts(defaultName?: string): Promise<UserC
     process.exit(0);
   }
 
+  const siteType = await p.select({
+    message: "What are you building?",
+    options: [
+      { value: "store", label: "Full e-commerce store", hint: "Catalogue, cart, checkout, customer accounts & full admin" },
+      { value: "landing", label: "Landing page only", hint: "Single/bundle product page with inline order form & landing admin" }
+    ]
+  });
+
+  if (p.isCancel(siteType)) {
+    p.cancel("Operation cancelled.");
+    process.exit(0);
+  }
+
+  const isLanding = siteType === "landing";
+
   const database = await p.select({
     message: "Which database do you want to use?",
     options: [
@@ -37,18 +52,20 @@ export async function runInteractivePrompts(defaultName?: string): Promise<UserC
     process.exit(0);
   }
 
-  const features = await p.multiselect({
-    message: "Select additional features to install:",
-    options: [
-      { value: "cart", label: "Cart", hint: "Guest cart tokens & user synchronization" },
-      { value: "coupons", label: "Discount Coupons", hint: "Percentage & fixed promo codes" },
-      { value: "reviews", label: "Product Reviews", hint: "Customer ratings & admin approval" },
-      { value: "brands", label: "Brands & Manufacturers", hint: "Brand directory & filtering" },
-      { value: "wishlist", label: "Wishlist", hint: "Customer saved items & toggle" },
-      { value: "shipping", label: "Custom Shipping Rates", hint: "Configurable delivery zones & rules" }
-    ],
-    required: false
-  });
+  const features = isLanding
+    ? []
+    : await p.multiselect({
+        message: "Select additional features to install:",
+        options: [
+          { value: "cart", label: "Cart", hint: "Guest cart tokens & user synchronization" },
+          { value: "coupons", label: "Discount Coupons", hint: "Percentage & fixed promo codes" },
+          { value: "reviews", label: "Product Reviews", hint: "Customer ratings & admin approval" },
+          { value: "brands", label: "Brands & Manufacturers", hint: "Brand directory & filtering" },
+          { value: "wishlist", label: "Wishlist", hint: "Customer saved items & toggle" },
+          { value: "shipping", label: "Custom Shipping Rates", hint: "Configurable delivery zones & rules" }
+        ],
+        required: false
+      });
 
   if (p.isCancel(features)) {
     p.cancel("Operation cancelled.");
@@ -130,26 +147,43 @@ export async function runInteractivePrompts(defaultName?: string): Promise<UserC
     process.exit(0);
   }
 
+  const packageManager = await p.select({
+    message: "Which package manager will you use?",
+    options: [
+      { value: "npm", label: "npm", hint: "Default Node.js package manager" },
+      { value: "pnpm", label: "pnpm", hint: "Fast, disk-space efficient" },
+      { value: "yarn", label: "yarn", hint: "Classic or Berry workspaces" }
+    ]
+  });
+
+  if (p.isCancel(packageManager)) {
+    p.cancel("Operation cancelled.");
+    process.exit(0);
+  }
+
   const targetDir = path.resolve(process.cwd(), projectName as string);
 
   return {
     projectName: projectName as string,
     targetDir,
-    features: [
-      "products",
-      "categories",
-      "orders",
-      "users",
-      "auth",
-      "settings",
-      ...((features as string[]) || [])
-    ],
+    siteType: siteType as SiteType,
+    features: isLanding
+      ? ["products", "orders", "users", "auth", "settings"]
+      : [
+          "products",
+          "categories",
+          "orders",
+          "users",
+          "auth",
+          "settings",
+          ...((features as string[]) || [])
+        ],
     database: database as "mongodb" | "postgresql",
     storage: storage as "cloudinary" | "s3" | "local",
     payments: payments as string[],
     layout: layout as Layout,
     theme: theme as any,
-    packageManager: "npm"
+    packageManager: (packageManager as "npm" | "pnpm" | "yarn") || "npm"
   };
 }
 
