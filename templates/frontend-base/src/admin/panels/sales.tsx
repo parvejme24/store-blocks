@@ -1110,6 +1110,7 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
   const [bulkStatus, setBulkStatus] = useState<OrderStatus>("confirmed");
   const [printOpen, setPrintOpen] = useState(false);
   const [printMode, setPrintMode] = useState<"selected" | "all_shown" | OrderStatus>("confirmed");
+  const [quickCourierOpen, setQuickCourierOpen] = useState(false);
 
   const range = scope === "all" ? { from: "", to: "" } : scope === "today" ? { from: today, to: today } : { from, to };
   const dateFiltered = useMemo(() => {
@@ -1209,6 +1210,21 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
             <button type="button" onClick={() => setBulkOpen(true)} className={BUTTON.primary}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               Create bulk order
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (selectedOrders.length > 0) {
+                  setCourierOrders(selectedOrders);
+                } else {
+                  setQuickCourierOpen(true);
+                }
+              }}
+              disabled={data.orders.length === 0}
+              className={BUTTON.secondary}
+            >
+              <Truck className="h-4 w-4" aria-hidden="true" />
+              Send to courier{selectedVisible.length ? ` (${selectedVisible.length})` : ""}
             </button>
             <button
               type="button"
@@ -1344,7 +1360,7 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
                 className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent"
               >
                 <Truck className="h-3.5 w-3.5" aria-hidden="true" />
-                Send to courier
+                Send to courier ({selectedOrders.length})
               </button>
               <button
                 type="button"
@@ -1507,6 +1523,57 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
         width="max-w-3xl"
       >
         {bulkOpen && <BulkOrderSheet data={data} update={update} onClose={() => setBulkOpen(false)} />}
+      </Sheet>
+
+      <Sheet
+        open={quickCourierOpen}
+        title="Bulk send to courier"
+        description="Choose a group of orders to dispatch together — no need to tick each checkbox one by one."
+        onClose={() => setQuickCourierOpen(false)}
+        width="max-w-lg"
+      >
+        {quickCourierOpen && (() => {
+          const assignedIds = new Set(data.shipments.map((s) => s.orderId));
+          const unassignedConfirmed = data.orders.filter((o) => o.status === "confirmed" && !assignedIds.has(o.id));
+          const unassignedProcessing = data.orders.filter((o) => o.status === "processing" && !assignedIds.has(o.id));
+          const unassignedShown = visible.filter((o) => o.status !== "cancelled" && !assignedIds.has(o.id));
+          const unassignedAll = data.orders.filter((o) => (o.status === "confirmed" || o.status === "processing") && !assignedIds.has(o.id));
+          const groups = [
+            { label: "All unassigned Confirmed orders", hint: "Most common — ready to ship", orders: unassignedConfirmed },
+            { label: "All unassigned Processing orders", hint: "Being packed now", orders: unassignedProcessing },
+            { label: "Confirmed + Processing (all unassigned)", hint: "Everything ready for pickup", orders: unassignedAll },
+            { label: "All unassigned orders shown here", hint: "Follows your current tabs & date filter", orders: unassignedShown }
+          ];
+          return (
+            <div className="flex min-h-full flex-col">
+              <div className="space-y-3 px-4 py-6 sm:px-6">
+                {groups.map((g) => (
+                  <button
+                    key={g.label}
+                    type="button"
+                    disabled={g.orders.length === 0}
+                    onClick={() => {
+                      setQuickCourierOpen(false);
+                      setCourierOrders(g.orders);
+                    }}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-border/80 bg-background/40 px-4 py-3.5 text-left transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold">{g.label}</p>
+                      <p className="text-xs text-muted-foreground">{g.hint}</p>
+                    </div>
+                    <Pill tone={g.orders.length > 0 ? "info" : "neutral"}>
+                      {g.orders.length} {g.orders.length === 1 ? "order" : "orders"}
+                    </Pill>
+                  </button>
+                ))}
+              </div>
+              <SheetFooter>
+                <button type="button" onClick={() => setQuickCourierOpen(false)} className={BUTTON.secondary}>Close</button>
+              </SheetFooter>
+            </div>
+          );
+        })()}
       </Sheet>
 
       <Sheet
