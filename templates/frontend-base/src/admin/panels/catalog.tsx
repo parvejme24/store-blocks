@@ -21,10 +21,18 @@ import {
   ExternalLink,
   Layers,
   ArrowUpDown,
-  Sparkles
+  Sparkles,
+  Check,
+  ChevronDown
 } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import { Select } from "@/components/ui/Select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu";
 import {
   brandSchema,
   categorySchema,
@@ -1485,15 +1493,47 @@ export function ReviewsPanel({ data, update }: { data: DemoDataset; update: Demo
                   <span className="text-muted-foreground/40">{"★".repeat(5 - r.rating)}</span>
                 </Td>
                 <Td className="min-w-[14rem] text-muted-foreground">{r.comment}</Td>
-                <Td>
-                  <button
-                    type="button"
-                    onClick={() => update((d) => ({ ...d, reviews: d.reviews.map((x) => (x.id === r.id ? { ...x, approved: !x.approved } : x)) }))}
-                    aria-label={`${r.approved ? "Hide" : "Approve"} review by ${r.author}`}
-                    className="transition-opacity hover:opacity-80"
-                  >
-                    <Pill tone={r.approved ? "good" : "warn"}>{r.approved ? "Approved" : "Pending"}</Pill>
-                  </button>
+                <Td label="Status" className="lg:whitespace-nowrap">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={`Change status for review by ${r.author}`}
+                        className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
+                          r.approved
+                            ? "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400"
+                            : "border-amber-500/30 bg-amber-500/12 text-amber-700 hover:bg-amber-500/20 dark:text-amber-400"
+                        }`}
+                      >
+                        <span className={`h-1.5 w-1.5 rounded-full ${r.approved ? "bg-emerald-500" : "bg-amber-500"}`} aria-hidden="true" />
+                        <span>{r.approved ? "Approved" : "Pending"}</span>
+                        <ChevronDown className="h-3 w-3 opacity-70" aria-hidden="true" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-36">
+                      {[
+                        { value: true, label: "Approved", dot: "bg-emerald-500" },
+                        { value: false, label: "Pending", dot: "bg-amber-500" }
+                      ].map((opt) => (
+                        <DropdownMenuItem
+                          key={opt.label}
+                          onSelect={() =>
+                            update((d) => ({
+                              ...d,
+                              reviews: d.reviews.map((x) => (x.id === r.id ? { ...x, approved: opt.value } : x))
+                            }))
+                          }
+                          className="flex cursor-pointer items-center justify-between gap-2 text-xs font-medium"
+                        >
+                          <span className="flex items-center gap-2">
+                            <span className={`h-2 w-2 rounded-full ${opt.dot}`} aria-hidden="true" />
+                            {opt.label}
+                          </span>
+                          {r.approved === opt.value && <Check className="h-3.5 w-3.5 text-primary" aria-hidden="true" />}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </Td>
                 <Td className="w-20">
                   <RowActions name={`review by ${r.author}`} onEdit={() => setEditingId(r.id)} onDelete={() => setPending(r.id)} />
