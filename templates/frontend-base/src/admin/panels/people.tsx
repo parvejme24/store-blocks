@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
-import { Check, ChevronDown, Crown, Mail, MapPin, Phone, ShieldCheck, UserPlus, Users } from "lucide-react";
+import { Check, ChevronDown, Crown, Mail, MapPin, Phone, RefreshCw, ShieldCheck, SlidersHorizontal, UserPlus, Users } from "lucide-react";
 import { Select } from "@/components/ui/Select";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -11,7 +11,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
-import { MEMBERSHIP_OPTIONS, ROLE_OPTIONS, customerSchema, newId, useEntityForm, PAYMENT_METHOD_LABEL } from "../demo/schemas";
+import { MEMBERSHIP_OPTIONS, ROLE_OPTIONS, customerSchema, fromMinor, newId, toInt, toMinor, useEntityForm, PAYMENT_METHOD_LABEL } from "../demo/schemas";
+import {
+  DEFAULT_MEMBERSHIP_RULES,
+  customerMetrics,
+  evaluateMembershipTier,
+  loadMembershipRules,
+  saveMembershipRules,
+  type MembershipRule,
+  type MembershipRuleMatch
+} from "../demo/membership-rules";
 import { OrderTimeline } from "@/components/store/OrderTimeline";
 import { orderTimelineSteps } from "@/lib/order-timeline";
 import { formatDisplayDate } from "@/lib/dates";
@@ -144,16 +153,171 @@ function UserForm({
   );
 }
 
+function MembershipRulesSheet({
+  initialRules,
+  currency,
+  onSave,
+  onSaveAndApply,
+  onClose
+}: {
+  initialRules: MembershipRule[];
+  currency: string;
+  onSave: (rules: MembershipRule[]) => void;
+  onSaveAndApply: (rules: MembershipRule[]) => void;
+  onClose: () => void;
+}) {
+  const [draft, setDraft] = useState<MembershipRule[]>(initialRules);
+
+  function patch(tier: MembershipTier, change: Partial<MembershipRule>) {
+    setDraft((cur) => cur.map((r) => (r.tier === tier ? { ...r, ...change } : r)));
+  }
+
+  return (
+    <div className="flex min-h-full flex-col">
+      <div className="space-y-4 px-4 py-6 sm:px-6">
+        <p className="rounded-xl border border-border/80 bg-muted/40 p-3.5 text-xs leading-relaxed text-muted-foreground">
+          Rules are evaluated from <strong className="text-foreground">highest tier (Elite)</strong> down to <strong className="text-foreground">Standard</strong> using each customer&apos;s non-cancelled orders. Choose <strong className="text-foreground">Any (OR)</strong> if meeting one threshold qualifies, or <strong className="text-foreground">All (AND)</strong> to require every active threshold.
+        </p>
+
+        {draft
+          .filter((r) => r.tier !== "standard")
+          .map((rule) => (
+            <div key={rule.tier} className="space-y-3 rounded-xl border border-border/80 bg-background/40 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold ${MEMBERSHIP_BADGE_CLASS[rule.tier]}`}>
+                  <span className={`h-2 w-2 rounded-full ${MEMBERSHIP_DOT_CLASS[rule.tier]}`} aria-hidden="true" />
+                  {rule.label}
+                </span>
+                <Toggle
+                  checked={rule.enabled}
+                  onChange={(enabled) => patch(rule.tier, { enabled })}
+                  label={rule.enabled ? "Auto-rule active" : "Disabled"}
+                />
+              </div>
+
+              <div className={`grid gap-3 sm:grid-cols-4 ${rule.enabled ? "" : "opacity-50"}`}>
+                <Field label={`Min spent (${currency})`}>
+                  <input
+                    type="number"
+                    min={0}
+                    step="1"
+                    disabled={!rule.enabled}
+                    value={Math.round(Number(fromMinor(rule.minSpentMinor)))}
+                    onChange={(e) => patch(rule.tier, { minSpentMinor: Math.max(0, toMinor(e.target.value)) })}
+                    className={INPUT}
+                  />
+                </Field>
+                <Field label="Min orders">
+                  <input
+                    type="number"
+                    min={0}
+                    step="1"
+                    disabled={!rule.enabled}
+                    value={rule.minOrders}
+                    onChange={(e) => patch(rule.tier, { minOrders: Math.max(0, toInt(e.target.value)) })}
+                    className={INPUT}
+                  />
+                </Field>
+                <Field label="Min item qty">
+                  <input
+                    type="number"
+                    min={0}
+                    step="1"
+                    disabled={!rule.enabled}
+                    value={rule.minItems}
+                    onChange={(e) => patch(rule.tier, { minItems: Math.max(0, toInt(e.target.value)) })}
+                    className={INPUT}
+                  />
+                </Field>
+                <Field control>
+                  <Select<MembershipRuleMatch>
+                    label="Match rule"
+                    value={rule.match}
+                    options={[
+                      { value: "any", label: "Any (OR)" },
+                      { value: "all", label: "All (AND)" }
+                    ]}
+                    onChange={(match) => patch(rule.tier, { match })}
+                  />
+                </Field>
+                <Field label="Tier benefit / note" className="sm:col-span-4">
+                  <input
+                    value={rule.perkNote}
+                    onChange={(e) => patch(rule.tier, { perkNote: e.target.value })}
+                    placeholder="e.g. Free delivery or priority support"
+                    className={INPUT}
+                  />
+                </Field>
+              </div>
+            </div>
+          ))}
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => setDraft(DEFAULT_MEMBERSHIP_RULES)}
+            className="text-xs font-medium text-muted-foreground hover:text-foreground hover:underline"
+          >
+            Reset to default rules
+          </button>
+        </div>
+      </div>
+
+      <SheetFooter>
+        <button type="button" onClick={onClose} className={BUTTON.secondary}>Cancel</button>
+        <button type="button" onClick={() => onSave(draft)} className={BUTTON.secondary}>
+          Save rules
+        </button>
+        <button type="button" onClick={() => onSaveAndApply(draft)} className={BUTTON.primary}>
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          Save & apply to all
+        </button>
+      </SheetFooter>
+    </div>
+  );
+}
+
 export function PeoplePanel({ data, update }: { data: DemoDataset; update: DemoUpdate }) {
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("all");
   const [tier, setTier] = useState<"all" | MembershipTier>("all");
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkTier, setBulkTier] = useState<MembershipTier>("gold");
+  const [rules, setRules] = useState<MembershipRule[]>(DEFAULT_MEMBERSHIP_RULES);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [rulesNotice, setRulesNotice] = useState<string | null>(null);
   const [sheet, setSheet] = useState<{ mode: "new" } | { mode: "edit"; id: string } | null>(null);
   const [pending, setPending] = useState<DemoCustomer | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const detail = data.customers.find((c) => c.id === detailId);
+
+  useEffect(() => {
+    setRules(loadMembershipRules());
+  }, []);
+
+  function handleSaveRules(nextRules: MembershipRule[]) {
+    setRules(nextRules);
+    saveMembershipRules(nextRules);
+    setRulesOpen(false);
+    setRulesNotice("Membership rules saved for future sessions.");
+  }
+
+  function handleSaveAndApplyRules(nextRules: MembershipRule[]) {
+    setRules(nextRules);
+    saveMembershipRules(nextRules);
+    let updatedCount = 0;
+    update((d) => ({
+      ...d,
+      customers: d.customers.map((c) => {
+        const metrics = customerMetrics(c.id, d.orders);
+        const nextTier = evaluateMembershipTier(metrics, nextRules);
+        if (nextTier !== c.membership) updatedCount += 1;
+        return { ...c, membership: nextTier };
+      })
+    }));
+    setRulesOpen(false);
+    setRulesNotice(`Rules saved & applied to all customers (${updatedCount} ${updatedCount === 1 ? "tier" : "tiers"} updated).`);
+  }
 
   // Order figures are computed from the orders, so they stay right after edits.
   const stats = (id: string) => {
@@ -218,14 +382,26 @@ export function PeoplePanel({ data, update }: { data: DemoDataset; update: DemoU
 
       <Panel
         title="Users & Memberships"
-        description="Separate customers into Standard, Silver, Gold, Premium, and Elite tiers individually or in bulk."
+        description="Separate customers into Standard, Silver, Gold, Premium, and Elite tiers manually, in bulk, or with saved auto-rules."
         action={
-          <button type="button" onClick={() => setSheet({ mode: "new" })} className={BUTTON.primary}>
-            <UserPlus className="h-4 w-4" aria-hidden="true" />
-            New user
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setRulesOpen(true)} className={BUTTON.secondary}>
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              Membership rules
+            </button>
+            <button type="button" onClick={() => setSheet({ mode: "new" })} className={BUTTON.primary}>
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              New user
+            </button>
+          </div>
         }
       >
+        {rulesNotice && (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+            <span>{rulesNotice}</span>
+            <button type="button" onClick={() => setRulesNotice(null)} className="underline">Dismiss</button>
+          </div>
+        )}
         {/* Membership tier tabs */}
         <div role="tablist" aria-label="Membership tier" className="flex w-full gap-1.5 overflow-x-auto pb-1">
           {[{ value: "all" as const, label: "All members" }, ...MEMBERSHIP_OPTIONS.map((m) => ({ value: m.value as MembershipTier, label: m.label }))].map((tab) => {
@@ -383,6 +559,18 @@ export function PeoplePanel({ data, update }: { data: DemoDataset; update: DemoU
           </Table>
         )}
       </Panel>
+
+      <Sheet open={rulesOpen} title="Membership tier rules" description="Set spend, order count, and item quantity rules. Saved in your browser for future use." onClose={() => setRulesOpen(false)} width="max-w-3xl">
+        {rulesOpen && (
+          <MembershipRulesSheet
+            initialRules={rules}
+            currency={data.settings.currency}
+            onSave={handleSaveRules}
+            onSaveAndApply={handleSaveAndApplyRules}
+            onClose={() => setRulesOpen(false)}
+          />
+        )}
+      </Sheet>
 
       <Sheet open={sheet !== null && (sheet.mode === "new" || !!editing)} title={editing ? `Edit ${editing.name}` : "New user"} onClose={() => setSheet(null)} width="max-w-xl">
         {sheet !== null && <UserForm key={sheet.mode === "edit" ? sheet.id : "new"} existing={editing} data={data} onSave={save} onCancel={() => setSheet(null)} />}
