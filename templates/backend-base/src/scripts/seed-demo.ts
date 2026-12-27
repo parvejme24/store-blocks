@@ -1,7 +1,11 @@
-const postgresConnectionModule = "../db/postgresql/connection.js";
 import { connectDatabase, disconnectDatabase } from "../db/connection.js";
 import { logger } from "../utils/logger.js";
-import mongoose from "mongoose";
+import { categoryRepository } from "../modules/categories/categories.repository.impl.js";
+import { createCategorySchema } from "../modules/categories/categories.validation.js";
+import { productRepository } from "../modules/products/products.repository.impl.js";
+import { createProductSchema } from "../modules/products/products.validation.js";
+import { settingsRepository } from "../modules/settings/settings.repository.impl.js";
+import { settingsSchema } from "../modules/settings/settings.validation.js";
 
 interface DemoCategory {
   name: string;
@@ -136,180 +140,42 @@ const DEMO_PRODUCTS: DemoProduct[] = [
   }
 ];
 
-async function seedMongo() {
-  logger.info("Seeding MongoDB demo catalog and settings...");
-
-  // Category Model
-  const CategorySchema = new mongoose.Schema(
-    {
-      name: { type: String, required: true },
-      slug: { type: String, required: true, unique: true },
-      description: { type: String, default: "" },
-      order: { type: Number, default: 0 },
-      isActive: { type: Boolean, default: true }
-    },
-    { timestamps: true }
-  );
-  const CategoryModel: mongoose.Model<any> = mongoose.models.Category || mongoose.model("Category", CategorySchema);
-
-  // Product Model
-  const ProductSchema = new mongoose.Schema(
-    {
-      name: { type: String, required: true },
-      slug: { type: String, required: true, unique: true },
-      description: { type: String, default: "" },
-      priceMinor: { type: Number, required: true },
-      compareAtPriceMinor: { type: Number, default: null },
-      currency: { type: String, default: "BDT" },
-      sku: { type: String, required: true, unique: true },
-      stock: { type: Number, default: 0 },
-      categoryIds: { type: [String], default: [] },
-      isActive: { type: Boolean, default: true }
-    },
-    { timestamps: true }
-  );
-  const ProductModel: mongoose.Model<any> = mongoose.models.Product || mongoose.model("Product", ProductSchema);
-
-  // Settings Model
-  const SettingsSchema = new mongoose.Schema(
-    {
-      storeName: { type: String, default: "StoreBlocks Demo Store" },
-      storeDescription: { type: String, default: "Modular modern e-commerce storefront" },
-      email: { type: String, default: "store@example.com" },
-      phone: { type: String, default: "+8801700000000" },
-      address: { type: String, default: "Dhaka, Bangladesh" },
-      currency: { type: String, default: "BDT" },
-      socialLinks: { type: Map, of: String, default: {} }
-    },
-    { timestamps: true }
-  );
-  const SettingsModel: mongoose.Model<any> = mongoose.models.Settings || mongoose.model("Settings", SettingsSchema);
-
-  // 1. Seed Categories
-  const categoryIdMap = new Map<string, string>();
-  for (const cat of DEMO_CATEGORIES) {
-    let existing = await CategoryModel.findOne({ slug: cat.slug });
-    if (!existing) {
-      existing = await CategoryModel.create({
-        name: cat.name,
-        slug: cat.slug,
-        description: cat.description,
-        order: cat.order,
-        isActive: true
-      });
-      logger.info({ name: cat.name, slug: cat.slug }, "Created category");
-    }
-    categoryIdMap.set(cat.slug, existing._id.toString());
+/**
+ * Seeds the demo catalogue and settings through the module repositories, so it works with
+ * whichever database the project was generated for. Safe to run again: existing categories
+ * (by slug) and products (by SKU) are kept, and settings are only filled in while they still
+ * hold the defaults, never over an owner's own settings.
+ */
+async function seedDemo() {
+  const categoryIds = new Map<string, string>();
+  for (const category of DEMO_CATEGORIES) {
+    const existing = await categoryRepository.findBySlug(category.slug);
+    const saved = existing ?? await categoryRepository.create(createCategorySchema.parse({ ...category, isActive: true }));
+    if (!existing) logger.info({ name: category.name, slug: category.slug }, "Created category");
+    categoryIds.set(category.slug, saved.id);
   }
 
-  // 2. Seed Products
-  for (const prod of DEMO_PRODUCTS) {
-    const existing = await ProductModel.findOne({ sku: prod.sku });
-    if (!existing) {
-      const catId = categoryIdMap.get(prod.categorySlug);
-      await ProductModel.create({
-        name: prod.name,
-        slug: prod.slug,
-        description: prod.description,
-        priceMinor: prod.priceMinor,
-        compareAtPriceMinor: prod.compareAtPriceMinor || null,
-        currency: prod.currency,
-        sku: prod.sku,
-        stock: prod.stock,
-        categoryIds: catId ? [catId] : [],
-        isActive: true
-      });
-      logger.info({ name: prod.name, sku: prod.sku }, "Created product");
-    }
+  for (const product of DEMO_PRODUCTS) {
+    if (await productRepository.findBySku(product.sku)) continue;
+    const categoryId = categoryIds.get(product.categorySlug);
+    const { categorySlug: _categorySlug, ...fields } = product;
+    await productRepository.create(createProductSchema.parse({ ...fields, compareAtPriceMinor: product.compareAtPriceMinor ?? null, categoryIds: categoryId ? [categoryId] : [], isActive: true }));
+    logger.info({ name: product.name, sku: product.sku }, "Created product");
   }
 
-  // 3. Seed Settings
-  const settingsCount = await SettingsModel.countDocuments();
-  if (settingsCount === 0) {
-    await SettingsModel.create({
+  const settings = await settingsRepository.get();
+  const defaultName = settingsSchema.shape.storeName.parse(undefined);
+  if (settings.storeName === defaultName) {
+    await settingsRepository.update({
       storeName: "StoreBlocks Demo Store",
       storeDescription: "Modular modern e-commerce storefront",
       email: "support@storeblocks.dev",
       phone: "+8801700000000",
       address: "Gulshan-2, Dhaka 1212, Bangladesh",
       currency: "BDT",
-      socialLinks: {
-        facebook: "https://facebook.com",
-        instagram: "https://instagram.com"
-      }
+      socialLinks: { facebook: "https://facebook.com", instagram: "https://instagram.com" }
     });
-    logger.info("Created store settings");
-  }
-}
-
-async function seedPostgres() {
-  logger.info("Seeding PostgreSQL demo catalog and settings...");
-  const { pool } = await import(postgresConnectionModule);
-  if (!pool) throw new Error("PostgreSQL pool connection not established.");
-
-  // 1. Seed Categories
-  const categoryIdMap = new Map<string, string>();
-  for (const cat of DEMO_CATEGORIES) {
-    const check = await pool.query("SELECT id FROM categories WHERE slug = $1", [cat.slug]);
-    let id: string;
-    if (check.rows.length === 0) {
-      const inserted = await pool.query(
-        `INSERT INTO categories (name, slug, description, "order", is_active)
-         VALUES ($1, $2, $3, $4, $5)
-         RETURNING id`,
-        [cat.name, cat.slug, cat.description, cat.order, true]
-      );
-      id = inserted.rows[0].id;
-      logger.info({ name: cat.name, slug: cat.slug }, "Created category");
-    } else {
-      id = check.rows[0].id;
-    }
-    categoryIdMap.set(cat.slug, id);
-  }
-
-  // 2. Seed Products
-  for (const prod of DEMO_PRODUCTS) {
-    const check = await pool.query("SELECT id FROM products WHERE sku = $1", [prod.sku]);
-    if (check.rows.length === 0) {
-      const catId = categoryIdMap.get(prod.categorySlug);
-      const catIdsJson = JSON.stringify(catId ? [catId] : []);
-      await pool.query(
-        `INSERT INTO products (name, slug, description, price_minor, compare_at_price_minor, currency, sku, stock, category_ids, is_active)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10)`,
-        [
-          prod.name,
-          prod.slug,
-          prod.description,
-          prod.priceMinor,
-          prod.compareAtPriceMinor || null,
-          prod.currency,
-          prod.sku,
-          prod.stock,
-          catIdsJson,
-          true
-        ]
-      );
-      logger.info({ name: prod.name, sku: prod.sku }, "Created product");
-    }
-  }
-
-  // 3. Seed Settings
-  const checkSettings = await pool.query("SELECT id FROM settings WHERE id = 'default'");
-  if (checkSettings.rows.length === 0) {
-    await pool.query(
-      `INSERT INTO settings (id, store_name, store_description, email, phone, address, currency, social_links)
-       VALUES ('default', $1, $2, $3, $4, $5, $6, $7::jsonb)`,
-      [
-        "StoreBlocks Demo Store",
-        "Modular modern e-commerce storefront",
-        "support@storeblocks.dev",
-        "+8801700000000",
-        "Gulshan-2, Dhaka 1212, Bangladesh",
-        "BDT",
-        JSON.stringify({ facebook: "https://facebook.com", instagram: "https://instagram.com" })
-      ]
-    );
-    logger.info("Created store settings");
+    logger.info("Filled in demo store settings");
   }
 }
 
@@ -318,11 +184,7 @@ async function main() {
   await connectDatabase();
 
   try {
-    if (mongoose.connection && mongoose.connection.readyState === 1) {
-      await seedMongo();
-    } else {
-      await seedPostgres();
-    }
+    await seedDemo();
 
     console.log("\n==================================================");
     console.log(" Demo Catalog & Settings Seeded Successfully");

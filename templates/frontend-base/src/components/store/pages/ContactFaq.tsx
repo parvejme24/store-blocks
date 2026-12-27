@@ -3,8 +3,9 @@
 import { useId, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Plus } from "lucide-react";
+import { editable } from "@/lib/live-edit";
 
-export function ContactFaq({ question, answer, open: controlledOpen, onToggle }: { question: string; answer: string; open?: boolean; onToggle?: () => void }) {
+export function ContactFaq({ question, answer, open: controlledOpen, onToggle, editPath }: { question: string; answer: string; open?: boolean; onToggle?: () => void; editPath?: string }) {
   const [localOpen, setLocalOpen] = useState(false);
   const open = controlledOpen ?? localOpen;
   const id = useId();
@@ -22,7 +23,7 @@ export function ContactFaq({ question, answer, open: controlledOpen, onToggle }:
           onClick={() => onToggle ? onToggle() : setLocalOpen((value) => !value)}
           className="flex min-h-12 w-full items-center justify-between gap-3 rounded-sm py-3 text-left text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          {question}
+          <span {...(editPath ? editable(`${editPath}.question`) : {})}>{question}</span>
           <motion.span initial={false} animate={{ rotate: open ? 45 : 0 }} transition={transition} className="shrink-0 text-muted-foreground" aria-hidden="true">
             <Plus className="h-4 w-4" />
           </motion.span>
@@ -38,7 +39,7 @@ export function ContactFaq({ question, answer, open: controlledOpen, onToggle }:
         transition={transition}
         className="overflow-hidden"
       >
-        <p className="pb-4 text-sm leading-relaxed text-muted-foreground">{answer}</p>
+        <p {...(editPath ? editable(`${editPath}.answer`, { multiline: true }) : {})} className="pb-4 text-sm leading-relaxed text-muted-foreground">{answer}</p>
       </motion.div>
     </div>
   );

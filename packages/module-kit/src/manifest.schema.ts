@@ -19,6 +19,7 @@ export const manifestSchema = z.object({
   label: z.string().min(1),
   description: z.string().min(1),
   type: z.enum(["core", "feature", "payment", "storage"]),
+  siteTypes: z.array(z.enum(["store", "landing"])).optional().default(["store", "landing"]),
   dependsOn: z.array(z.string()).optional().default([]),
   uses: z.array(z.string()).optional().default([]),
   env: z

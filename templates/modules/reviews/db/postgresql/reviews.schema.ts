@@ -8,6 +8,7 @@ export const reviews = pgTable("reviews", {
   rating: integer("rating").notNull(),
   comment: text("comment").notNull(),
   isApproved: boolean("is_approved").notNull().default(false),
+  verifiedPurchase: boolean("verified_purchase").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull()
 });

@@ -11,6 +11,7 @@ export const users = pgTable("users", {
   phone: text("phone"),
   addresses: jsonb("addresses").$type<Address[]>().notNull().default([]),
   isActive: boolean("is_active").notNull().default(true),
+  emailVerified: boolean("email_verified").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull()
 });

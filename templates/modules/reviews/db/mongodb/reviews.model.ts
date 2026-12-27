@@ -7,6 +7,7 @@ export interface IReviewDocument extends Document {
   rating: number;
   comment: string;
   isApproved: boolean;
+  verifiedPurchase: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -18,11 +19,12 @@ const ReviewSchema = new Schema<IReviewDocument>(
     userName: { type: String, required: true },
     rating: { type: Number, required: true, min: 1, max: 5 },
     comment: { type: String, required: true },
-    isApproved: { type: Boolean, default: false, index: true }
+    isApproved: { type: Boolean, default: false, index: true },
+    verifiedPurchase: { type: Boolean, default: false }
   },
   { timestamps: true }
 );
 
-export const ReviewModel =
+export const ReviewModel: mongoose.Model<IReviewDocument> =
   mongoose.models.Review || mongoose.model<IReviewDocument>("Review", ReviewSchema);
 

@@ -8,7 +8,7 @@ export function createSocialRouter(prodRepo = productRepository): Router {
 
   router.get("/share-links/:slug", async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const slug = req.params.slug!;
+      const slug = String(req.params.slug);
       const product = await productService.getProductBySlug(slug);
       const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
       const productUrl = encodeURIComponent(`${frontendUrl}/products/slug/${product.slug}`);
@@ -33,7 +33,7 @@ export function createSocialRouter(prodRepo = productRepository): Router {
 
   router.get("/feed.xml", async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const { items } = await productService.getProducts({ limit: 100 });
+      const { items } = await productService.getProducts({ page: 1, limit: 100 });
       const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
 
       let xml = `<?xml version="1.0"?>\n`;

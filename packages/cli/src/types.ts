@@ -6,20 +6,26 @@ export function isLayout(value: unknown): value is Layout {
   return typeof value === "string" && (LAYOUTS as readonly string[]).includes(value);
 }
 
+export type SiteType = "store" | "landing";
+export type OnlyApp = "frontend" | "backend";
+
 export interface UserChoices {
   projectName: string;
   targetDir: string;
+  siteType?: SiteType;
+  only?: OnlyApp;
   features: string[];
   database: "mongodb" | "postgresql";
   storage: "cloudinary" | "s3" | "local";
   payments: Array<"cod" | "sslcommerz" | "stripe" | string>;
   layout: Layout;
   theme: "minimal" | "bold" | "elegant";
-  packageManager: "npm";
+  packageManager: "npm" | "pnpm" | "yarn";
 }
 
 export interface StoreConfig {
   name: string;
+  siteType: SiteType;
   database: "mongodb" | "postgresql";
   storage: "cloudinary" | "s3" | "local";
   payments: string[];

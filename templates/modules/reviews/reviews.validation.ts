@@ -9,6 +9,7 @@ export const reviewSchema = z.object({
   rating: z.number().int().min(1).max(5),
   comment: z.string().min(1, "Comment is required"),
   isApproved: z.boolean().default(false),
+  verifiedPurchase: z.boolean().default(false),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date()
 });

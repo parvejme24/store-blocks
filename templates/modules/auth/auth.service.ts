@@ -33,7 +33,8 @@ export class AuthService {
         phone: input.phone,
         role: "customer",
         addresses: [],
-        isActive: true
+        isActive: true,
+        emailVerified: false
       },
       passwordHash
     );
@@ -47,7 +48,8 @@ export class AuthService {
           id: user.id,
           name: user.name,
           email: user.email,
-          role: user.role
+          role: user.role,
+          emailVerified: user.emailVerified
         },
         tokens: {
           accessToken: tokens.accessToken
@@ -79,7 +81,8 @@ export class AuthService {
       id: userWithPassword.id,
       name: userWithPassword.name,
       email: userWithPassword.email,
-      role: userWithPassword.role
+      role: userWithPassword.role,
+      emailVerified: userWithPassword.emailVerified
     };
 
     const tokens = generateTokens({ ...user, credentialsChangedAt: userWithPassword.credentialsChangedAt });
@@ -122,7 +125,8 @@ export class AuthService {
       id: user.id,
       name: user.name,
       email: user.email,
-      role: user.role
+      role: user.role,
+      emailVerified: user.emailVerified
     };
   }
 }

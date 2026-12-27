@@ -1,4 +1,5 @@
 import { recoveryRouter } from "./auth-recovery.routes.js";
+import { emailVerificationRouter } from "./auth-verification.routes.js";
 import { Router } from "express";
 import { validate } from "../../middlewares/validate.js";
 import { userRepository } from "../users/users.repository.impl.js";
@@ -17,6 +18,7 @@ export function createAuthRouter(userRepo = userRepository): Router {
   const controller = new AuthController(service);
 
   router.use(recoveryRouter);
+  router.use(emailVerificationRouter);
 
   router.post("/register", validate({ body: registerSchema }), controller.register);
   router.post("/login", validate({ body: loginSchema }), controller.login);

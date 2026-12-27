@@ -1,7 +1,28 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Boxes, FolderTree, ImageIcon, Package, Plus, Star, Tag, MessageSquareText, Warehouse } from "lucide-react";
+import { useRef, useState, useMemo } from "react";
+import {
+  Boxes,
+  FolderTree,
+  ImageIcon,
+  Package,
+  Plus,
+  Star,
+  Tag,
+  MessageSquareText,
+  Warehouse,
+  Search,
+  ChevronRight,
+  TrendingUp,
+  TrendingDown,
+  DollarSign,
+  CheckCircle2,
+  SlidersHorizontal,
+  ExternalLink,
+  Layers,
+  ArrowUpDown,
+  Sparkles
+} from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import { Select } from "@/components/ui/Select";
 import {
@@ -793,54 +814,565 @@ export function BrandsPanel({ data, update }: { data: DemoDataset; update: DemoU
 
 /* ============================ Inventory ============================ */
 
+function ProductInventorySheet({
+  product,
+  data,
+  update,
+  onClose
+}: {
+  product: DemoProduct | null;
+  data: DemoDataset;
+  update: DemoUpdate;
+  onClose: () => void;
+}) {
+  const [stock, setStock] = useState<number>(() => product?.stock ?? 0);
+  const [reorderLevel, setReorderLevel] = useState<number>(() => product?.reorderLevel ?? 5);
+  const [price, setPrice] = useState<string>(() => (product ? fromMinor(product.priceMinor) : ""));
+  const [compareAt, setCompareAt] = useState<string>(() => (product?.compareAtMinor !== null && product?.compareAtMinor !== undefined ? fromMinor(product.compareAtMinor) : ""));
+  const [cost, setCost] = useState<string>(() => (product ? fromMinor(product.costMinor) : ""));
+  const [note, setNote] = useState<string>("");
+  const [saved, setSaved] = useState(false);
+
+  // Sync state if product changes
+  const [lastProductId, setLastProductId] = useState<string | null>(product?.id ?? null);
+  if (product && product.id !== lastProductId) {
+    setLastProductId(product.id);
+    setStock(product.stock);
+    setReorderLevel(product.reorderLevel);
+    setPrice(fromMinor(product.priceMinor));
+    setCompareAt(product.compareAtMinor !== null ? fromMinor(product.compareAtMinor) : "");
+    setCost(fromMinor(product.costMinor));
+    setNote("");
+  }
+
+  if (!product) return null;
+
+  const category = data.categories.find((c) => c.id === product.categoryId)?.name ?? "Uncategorised";
+  const brand = data.brands.find((b) => b.id === product.brandId)?.name ?? "Store Brand";
+
+  const currentPriceMinor = toMinor(price);
+  const compareAtMinor = compareAt.trim() ? toMinor(compareAt) : null;
+  const costMinor = toMinor(cost);
+
+  // Profit & Margin calculations
+  const unitProfitMinor = Math.max(0, currentPriceMinor - costMinor);
+  const marginPercent = currentPriceMinor > 0 ? Math.round((unitProfitMinor / currentPriceMinor) * 100) : 0;
+
+  // Price trend calculation (compare previous price to high/current price)
+  const hasPreviousPrice = compareAtMinor !== null && compareAtMinor > 0;
+  const priceDiffMinor = hasPreviousPrice ? currentPriceMinor - compareAtMinor : 0;
+  const priceDiffPercent = hasPreviousPrice && compareAtMinor ? Math.round((Math.abs(priceDiffMinor) / compareAtMinor) * 100) : 0;
+  const isPriceIncreased = priceDiffMinor > 0;
+  const isPriceDiscounted = priceDiffMinor < 0;
+
+  function adjustStock(delta: number) {
+    setStock((prev) => Math.max(0, prev + delta));
+  }
+
+  function handleSave() {
+    update((d) => ({
+      ...d,
+      products: d.products.map((p) =>
+        p.id === product?.id
+          ? {
+              ...p,
+              stock: Math.max(0, stock),
+              reorderLevel: Math.max(0, reorderLevel),
+              priceMinor: currentPriceMinor,
+              compareAtMinor: compareAtMinor,
+              costMinor: costMinor
+            }
+          : p
+      )
+    }));
+    setSaved(true);
+    setTimeout(() => {
+      setSaved(false);
+      onClose();
+    }, 500);
+  }
+
+  const tone: Tone = stock === 0 ? "bad" : stock <= reorderLevel ? "warn" : "good";
+  const stockStatusLabel = stock === 0 ? "Out of Stock" : stock <= reorderLevel ? "Low Stock Warning" : "In Stock";
+
+  return (
+    <Sheet
+      open={true}
+      title="Product Inventory & Price Details"
+      description="Manage live stock on hand, price tiers (previous vs current high price), unit cost, and reorder levels."
+      onClose={onClose}
+      width="max-w-xl"
+    >
+      <div className="space-y-6 p-4 sm:p-6">
+        {/* Product Quick Header Card */}
+        <div className="flex items-start gap-4 rounded-xl border border-border bg-card p-4">
+          <Thumb src={product.images[0]?.url} alt={product.name} icon={ImageIcon} size="h-12 w-12" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <Pill tone={tone}>{stockStatusLabel}</Pill>
+              <span className="font-mono text-xs text-muted-foreground">{product.sku}</span>
+            </div>
+            <h3 className="mt-1 font-semibold leading-tight text-foreground">{product.name}</h3>
+            <p className="mt-0.5 text-xs text-muted-foreground">{category} · {brand}</p>
+          </div>
+        </div>
+
+        {/* Stock Level Control */}
+        <div className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
+                <Boxes className="h-4 w-4 text-primary" /> Stock on Hand
+              </h4>
+              <p className="text-xs text-muted-foreground">Adjust current quantity available for shoppers</p>
+            </div>
+            <div className="text-right">
+              <span className="font-mono text-2xl font-bold tabular-nums text-foreground">{stock}</span>
+              <span className="ml-1 text-xs text-muted-foreground">units</span>
+            </div>
+          </div>
+
+          {/* Quick Delta Buttons */}
+          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            <span className="text-xs text-muted-foreground font-medium mr-1">Quick adjust:</span>
+            {[-10, -5, -1, 1, 5, 10, 50].map((delta) => (
+              <button
+                key={delta}
+                type="button"
+                onClick={() => adjustStock(delta)}
+                disabled={delta < 0 && stock <= 0}
+                className="rounded-lg border border-border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-accent disabled:opacity-30"
+              >
+                {delta > 0 ? `+${delta}` : delta}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 pt-2">
+            <div>
+              <label className="text-xs font-medium text-muted-foreground block mb-1.5">Direct Stock Count</label>
+              <input
+                type="number"
+                min="0"
+                value={stock}
+                onChange={(e) => setStock(Math.max(0, parseInt(e.target.value) || 0))}
+                className={INPUT}
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground block mb-1.5">Reorder Alert Level</label>
+              <input
+                type="number"
+                min="0"
+                value={reorderLevel}
+                onChange={(e) => setReorderLevel(Math.max(0, parseInt(e.target.value) || 0))}
+                className={INPUT}
+              />
+            </div>
+          </div>
+
+          {/* Valuation Mini Card */}
+          <div className="grid grid-cols-2 gap-2 rounded-lg bg-accent/40 p-3 text-xs">
+            <div>
+              <span className="text-muted-foreground">Stock Value (at cost):</span>
+              <p className="font-semibold tabular-nums text-foreground">{formatPrice(stock * costMinor, data.settings.currency)}</p>
+            </div>
+            <div>
+              <span className="text-muted-foreground">Retail Potential:</span>
+              <p className="font-semibold tabular-nums text-foreground">{formatPrice(stock * currentPriceMinor, data.settings.currency)}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Pricing & Previous Price Management */}
+        <div className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+          <div>
+            <h4 className="font-semibold text-sm text-foreground flex items-center gap-2">
+              <DollarSign className="h-4 w-4 text-emerald-600" /> Price & Cost Management
+            </h4>
+            <p className="text-xs text-muted-foreground">
+              Manage current selling price, original/previous price, and supplier cost
+            </p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="text-xs font-medium text-foreground block mb-1.5">
+                Current Selling Price ({data.settings.currency})
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                placeholder="0.00"
+                className={INPUT}
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-foreground block mb-1.5 flex items-center justify-between">
+                <span>Previous / Compare Price</span>
+                <span className="text-[10px] text-muted-foreground">(Optional)</span>
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={compareAt}
+                onChange={(e) => setCompareAt(e.target.value)}
+                placeholder="e.g. 180.00"
+                className={INPUT}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs font-medium text-muted-foreground block mb-1.5">
+              Cost Price per Unit ({data.settings.currency})
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              value={cost}
+              onChange={(e) => setCost(e.target.value)}
+              placeholder="0.00"
+              className={INPUT}
+            />
+            <p className="mt-1 text-[11px] text-muted-foreground">Used for calculating unit gross margin and stock valuation.</p>
+          </div>
+
+          {/* Previous Price vs Current Price Insights */}
+          {hasPreviousPrice && (
+            <div className={`rounded-lg p-3 text-xs border ${isPriceIncreased ? "border-sky-500/30 bg-sky-500/10 text-sky-950 dark:text-sky-200" : isPriceDiscounted ? "border-amber-500/30 bg-amber-500/10 text-amber-950 dark:text-amber-200" : "border-border bg-accent/40 text-muted-foreground"}`}>
+              <div className="flex items-center gap-2 font-medium">
+                {isPriceIncreased ? (
+                  <>
+                    <TrendingUp className="h-4 w-4 text-sky-600 shrink-0" />
+                    <span>Price Increased (+{priceDiffPercent}%): Collected from previous price {formatPrice(compareAtMinor, data.settings.currency)} to current higher price {formatPrice(currentPriceMinor, data.settings.currency)}.</span>
+                  </>
+                ) : isPriceDiscounted ? (
+                  <>
+                    <TrendingDown className="h-4 w-4 text-amber-600 shrink-0" />
+                    <span>Shopper Discount (-{priceDiffPercent}%): Strike-through previous price {formatPrice(compareAtMinor, data.settings.currency)} reduced to {formatPrice(currentPriceMinor, data.settings.currency)}.</span>
+                  </>
+                ) : (
+                  <span>Current selling price matches the previous price reference.</span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Unit Profit & Margin Badge */}
+          <div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 p-3 text-xs">
+            <div>
+              <span className="text-muted-foreground">Unit Gross Profit:</span>
+              <p className="font-semibold text-foreground text-sm tabular-nums">
+                {formatPrice(unitProfitMinor, data.settings.currency)}
+              </p>
+            </div>
+            <div className="text-right">
+              <span className="text-muted-foreground">Gross Profit Margin:</span>
+              <p className="font-semibold text-emerald-600 text-sm tabular-nums">
+                {marginPercent}%
+              </p>
+            </div>
+          </div>
+
+          {/* Price Adjustment Reason Note */}
+          <div>
+            <label className="text-xs font-medium text-muted-foreground block mb-1.5">
+              Price Adjustment Note / Sourcing Log
+            </label>
+            <input
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="e.g. Sourced new batch, collected previous price to higher retail price."
+              className={INPUT}
+            />
+          </div>
+        </div>
+      </div>
+
+      <SheetFooter>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-lg border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={handleSave}
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+        >
+          {saved ? (
+            <>
+              <CheckCircle2 className="h-4 w-4" /> Saved!
+            </>
+          ) : (
+            "Save Inventory & Pricing"
+          )}
+        </button>
+      </SheetFooter>
+    </Sheet>
+  );
+}
+
 export function InventoryPanel({ data, update }: { data: DemoDataset; update: DemoUpdate }) {
+  const [selectedProduct, setSelectedProduct] = useState<DemoProduct | null>(null);
+  const [search, setSearch] = useState("");
+  const [filterTab, setFilterTab] = useState<"all" | "low" | "out" | "in">("all");
+  const [sortBy, setSortBy] = useState<"stock-asc" | "stock-desc" | "price-desc" | "margin-desc" | "name">("stock-asc");
+
   const units = data.products.reduce((sum, p) => sum + p.stock, 0);
-  const value = data.products.reduce((sum, p) => sum + p.stock * p.costMinor, 0);
+  const valueCost = data.products.reduce((sum, p) => sum + p.stock * p.costMinor, 0);
+  const valueRetail = data.products.reduce((sum, p) => sum + p.stock * p.priceMinor, 0);
   const out = data.products.filter((p) => p.stock === 0).length;
   const low = data.products.filter((p) => p.stock > 0 && p.stock <= p.reorderLevel).length;
+  const inStock = data.products.filter((p) => p.stock > p.reorderLevel).length;
+
   const categoryName = (id: string | null) => data.categories.find((c) => c.id === id)?.name ?? "Uncategorised";
 
-  function adjust(id: string, delta: number) {
-    update((d) => ({ ...d, products: d.products.map((p) => (p.id === id ? { ...p, stock: Math.max(0, p.stock + delta) } : p)) }));
+  function adjust(id: string, delta: number, e?: React.MouseEvent) {
+    if (e) e.stopPropagation();
+    update((d) => ({
+      ...d,
+      products: d.products.map((p) => (p.id === id ? { ...p, stock: Math.max(0, p.stock + delta) } : p))
+    }));
   }
+
+  // Filter & Sort
+  const filteredProducts = useMemo(() => {
+    return data.products
+      .filter((p) => {
+        // Tab filter
+        if (filterTab === "low") {
+          if (!(p.stock > 0 && p.stock <= p.reorderLevel)) return false;
+        } else if (filterTab === "out") {
+          if (p.stock !== 0) return false;
+        } else if (filterTab === "in") {
+          if (p.stock <= p.reorderLevel) return false;
+        }
+
+        // Search filter
+        if (search.trim()) {
+          const q = search.toLowerCase();
+          const cat = categoryName(p.categoryId).toLowerCase();
+          return p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || cat.includes(q);
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        if (sortBy === "stock-asc") return a.stock - b.stock;
+        if (sortBy === "stock-desc") return b.stock - a.stock;
+        if (sortBy === "price-desc") return b.priceMinor - a.priceMinor;
+        if (sortBy === "margin-desc") {
+          const marginA = a.priceMinor > 0 ? (a.priceMinor - a.costMinor) / a.priceMinor : 0;
+          const marginB = b.priceMinor > 0 ? (b.priceMinor - b.costMinor) / b.priceMinor : 0;
+          return marginB - marginA;
+        }
+        return a.name.localeCompare(b.name);
+      });
+  }, [data.products, filterTab, search, sortBy]);
 
   return (
     <div className="space-y-6">
+      {/* Stat Cards */}
       <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
         <StatCard label="Units on hand" value={String(units)} icon={Boxes} />
-        <StatCard label="Stock at cost" value={formatPrice(value, data.settings.currency)} hint="Quantity × cost price" icon={Warehouse} />
-        <StatCard label="Low stock" value={String(low)} hint="At or below reorder level" icon={Warehouse} />
-        <StatCard label="Out of stock" value={String(out)} icon={Warehouse} />
+        <StatCard label="Stock at cost" value={formatPrice(valueCost, data.settings.currency)} hint="Total purchase cost" icon={Warehouse} />
+        <StatCard label="Retail potential" value={formatPrice(valueRetail, data.settings.currency)} hint="Revenue if all sold" icon={DollarSign} />
+        <StatCard label="Low & Out of stock" value={`${low} low · ${out} out`} hint="Need reordering" icon={Warehouse} />
       </div>
-      <Panel title="Stock levels" description="Adjust quantities as stock arrives or sells. Use the product editor for cost and reorder levels.">
-        <Table head={["Product", "Category", "On hand", "Reorder at", "Status", "Adjust"]}>
-          {data.products.map((p) => {
-            const tone: Tone = p.stock === 0 ? "bad" : p.stock <= p.reorderLevel ? "warn" : "good";
-            const label = p.stock === 0 ? "Out" : p.stock <= p.reorderLevel ? "Reorder" : "In stock";
-            return (
-              <Tr key={p.id}>
-                <Td className="min-w-[12rem]">
-                  <p className="font-medium">{p.name}</p>
-                  <p className="font-mono text-xs text-muted-foreground">{p.sku}</p>
-                </Td>
-                <Td className="text-muted-foreground">{categoryName(p.categoryId)}</Td>
-                <Td className="tabular-nums font-semibold">{p.stock}</Td>
-                <Td className="tabular-nums text-muted-foreground">{p.reorderLevel}</Td>
-                <Td>
-                  <Pill tone={tone}>{label}</Pill>
-                </Td>
-                <Td>
-                  <div className="inline-flex items-center gap-1.5">
-                    <button type="button" onClick={() => adjust(p.id, -1)} disabled={p.stock === 0} aria-label={`Remove one ${p.name}`} className="h-8 w-8 rounded-lg border border-border text-sm transition-colors hover:bg-accent disabled:opacity-40">−</button>
-                    <button type="button" onClick={() => adjust(p.id, 1)} aria-label={`Add one ${p.name}`} className="h-8 w-8 rounded-lg border border-border text-sm transition-colors hover:bg-accent">+</button>
-                    <button type="button" onClick={() => adjust(p.id, 10)} aria-label={`Add ten ${p.name}`} className="h-8 rounded-lg border border-border px-2.5 text-xs font-medium transition-colors hover:bg-accent">+10</button>
-                  </div>
-                </Td>
-              </Tr>
-            );
-          })}
-        </Table>
+
+      <Panel
+        title="Inventory & Price Management"
+        description="Click any product row to open the sidebar drawer for stock adjustments, previous vs high price tracking, and margin calculator."
+      >
+        {/* Search & Filter Toolbar */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-2 border-b border-border/60">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setFilterTab("all")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${filterTab === "all" ? "bg-primary text-primary-foreground" : "bg-card border border-border hover:bg-accent"}`}
+            >
+              All ({data.products.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterTab("low")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${filterTab === "low" ? "bg-amber-500 text-white" : "bg-card border border-border text-amber-600 dark:text-amber-400 hover:bg-accent"}`}
+            >
+              Low Stock ({low})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterTab("out")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${filterTab === "out" ? "bg-rose-500 text-white" : "bg-card border border-border text-rose-600 dark:text-rose-400 hover:bg-accent"}`}
+            >
+              Out of Stock ({out})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterTab("in")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${filterTab === "in" ? "bg-emerald-600 text-white" : "bg-card border border-border text-emerald-600 dark:text-emerald-400 hover:bg-accent"}`}
+            >
+              In Stock ({inStock})
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="relative min-w-[200px]">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+              <input
+                type="text"
+                placeholder="Search products or SKU..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className={`${INPUT} pl-8 py-1.5 text-xs`}
+              />
+            </div>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+              className={`${INPUT} py-1.5 text-xs w-auto`}
+            >
+              <option value="stock-asc">Stock: Low to High</option>
+              <option value="stock-desc">Stock: High to Low</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="margin-desc">Margin: High to Low</option>
+              <option value="name">Name A-Z</option>
+            </select>
+          </div>
+        </div>
+
+        {filteredProducts.length === 0 ? (
+          <EmptyState
+            icon={Boxes}
+            title="No matching products"
+            body="No inventory items matched your active filter or search query."
+          />
+        ) : (
+          <Table head={["Product", "Category", "Selling Price", "Previous / Compare", "Cost & Margin", "On Hand", "Status", ""]}>
+            {filteredProducts.map((p) => {
+              const tone: Tone = p.stock === 0 ? "bad" : p.stock <= p.reorderLevel ? "warn" : "good";
+              const label = p.stock === 0 ? "Out" : p.stock <= p.reorderLevel ? "Reorder" : "In stock";
+              const unitProfit = Math.max(0, p.priceMinor - p.costMinor);
+              const margin = p.priceMinor > 0 ? Math.round((unitProfit / p.priceMinor) * 100) : 0;
+              const hasCompare = p.compareAtMinor !== null && p.compareAtMinor > 0;
+              const isPriceUp = hasCompare && p.priceMinor > p.compareAtMinor!;
+
+              return (
+                <Tr
+                  key={p.id}
+                  onClick={() => setSelectedProduct(p)}
+                  className="cursor-pointer transition-colors hover:bg-accent/50 group"
+                >
+                  <Td className="min-w-[14rem]">
+                    <div className="flex items-center gap-3">
+                      <Thumb src={p.images[0]?.url} alt={p.name} icon={ImageIcon} size="h-10 w-10" />
+                      <div>
+                        <p className="font-medium text-foreground group-hover:text-primary transition-colors flex items-center gap-1.5">
+                          {p.name}
+                        </p>
+                        <p className="font-mono text-xs text-muted-foreground">{p.sku}</p>
+                      </div>
+                    </div>
+                  </Td>
+
+                  <Td className="text-muted-foreground text-xs">{categoryName(p.categoryId)}</Td>
+
+                  <Td className="tabular-nums font-semibold text-foreground">
+                    {formatPrice(p.priceMinor, data.settings.currency)}
+                  </Td>
+
+                  <Td className="tabular-nums text-xs">
+                    {hasCompare && p.compareAtMinor !== null ? (
+                      <div className="flex items-center gap-1.5">
+                        <span className="line-through text-muted-foreground">
+                          {formatPrice(p.compareAtMinor, data.settings.currency)}
+                        </span>
+                        {isPriceUp ? (
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-sky-600 bg-sky-50 dark:bg-sky-950/60 px-1.5 py-0.5 rounded">
+                            <TrendingUp className="h-3 w-3" /> Higher
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-600 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 rounded">
+                            <TrendingDown className="h-3 w-3" /> Sale
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-muted-foreground/60">—</span>
+                    )}
+                  </Td>
+
+                  <Td className="tabular-nums text-xs">
+                    <p className="text-muted-foreground">{formatPrice(p.costMinor, data.settings.currency)} cost</p>
+                    <p className="font-medium text-emerald-600 text-[11px]">{margin}% margin</p>
+                  </Td>
+
+                  <Td className="tabular-nums font-bold text-foreground">
+                    <div className="inline-flex items-center gap-2">
+                      <span>{p.stock}</span>
+                      <span className="text-[11px] font-normal text-muted-foreground">(alert at {p.reorderLevel})</span>
+                    </div>
+                  </Td>
+
+                  <Td>
+                    <Pill tone={tone}>{label}</Pill>
+                  </Td>
+
+                  <Td className="w-32 text-right">
+                    <div className="inline-flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={(e) => adjust(p.id, -1, e)}
+                        disabled={p.stock === 0}
+                        aria-label={`Remove one ${p.name}`}
+                        className="h-7 w-7 rounded-lg border border-border text-xs transition-colors hover:bg-accent disabled:opacity-40"
+                      >
+                        −
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => adjust(p.id, 1, e)}
+                        aria-label={`Add one ${p.name}`}
+                        className="h-7 w-7 rounded-lg border border-border text-xs transition-colors hover:bg-accent"
+                      >
+                        +
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProduct(p)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-primary/30 bg-primary/10 px-2 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground ml-1"
+                      >
+                        Manage <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </Td>
+                </Tr>
+              );
+            })}
+          </Table>
+        )}
       </Panel>
+
+      {/* Right Slide-over Sidebar Drawer */}
+      {selectedProduct && (
+        <ProductInventorySheet
+          key={selectedProduct.id}
+          product={selectedProduct}
+          data={data}
+          update={update}
+          onClose={() => setSelectedProduct(null)}
+        />
+      )}
     </div>
   );
 }

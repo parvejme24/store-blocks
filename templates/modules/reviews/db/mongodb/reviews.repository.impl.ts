@@ -17,6 +17,7 @@ function toReview(doc: IReviewDocument): Review {
     rating: obj.rating,
     comment: obj.comment,
     isApproved: obj.isApproved,
+    verifiedPurchase: Boolean(obj.verifiedPurchase),
     createdAt: obj.createdAt,
     updatedAt: obj.updatedAt
   };

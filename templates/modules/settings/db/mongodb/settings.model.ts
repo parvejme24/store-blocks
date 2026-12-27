@@ -38,6 +38,6 @@ const SettingsSchema = new Schema<ISettingsDocument>(
   { timestamps: true }
 );
 
-export const SettingsModel =
+export const SettingsModel: mongoose.Model<ISettingsDocument> =
   mongoose.models.Settings || mongoose.model<ISettingsDocument>("Settings", SettingsSchema);
 

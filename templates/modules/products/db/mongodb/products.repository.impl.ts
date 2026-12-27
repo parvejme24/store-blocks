@@ -142,6 +142,17 @@ export class MongoProductRepository implements ProductRepository {
     );
     return result.modifiedCount > 0;
   }
+
+  async incrementStock(id: string, qty: number, tx?: TxContext): Promise<boolean> {
+    if (qty <= 0) return false;
+    const session = tx as ClientSession | undefined;
+    const result = await ProductModel.updateOne(
+      { _id: id },
+      { $inc: { stock: qty } },
+      { session: session || undefined }
+    );
+    return result.modifiedCount > 0;
+  }
 }
 
 export const productRepository = new MongoProductRepository();

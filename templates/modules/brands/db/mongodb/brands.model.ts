@@ -32,6 +32,6 @@ const BrandSchema = new Schema<IBrandDocument>(
   { timestamps: true }
 );
 
-export const BrandModel =
+export const BrandModel: mongoose.Model<IBrandDocument> =
   mongoose.models.Brand || mongoose.model<IBrandDocument>("Brand", BrandSchema);
 

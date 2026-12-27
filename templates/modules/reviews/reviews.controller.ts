@@ -30,7 +30,7 @@ export class ReviewController {
 
   getById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const review = await this.service.getReviewById(req.params.id!);
+      const review = await this.service.getReviewById(String(req.params.id));
       res.status(200).json({
         success: true,
         data: review
@@ -57,7 +57,7 @@ export class ReviewController {
   approve = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { isApproved } = req.body;
-      const review = await this.service.setApproval(req.params.id!, isApproved);
+      const review = await this.service.setApproval(String(req.params.id), isApproved);
       res.status(200).json({
         success: true,
         data: review
@@ -69,7 +69,7 @@ export class ReviewController {
 
   delete = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      await this.service.deleteReview(req.params.id!);
+      await this.service.deleteReview(String(req.params.id));
       res.status(204).send();
     } catch (error) {
       next(error);

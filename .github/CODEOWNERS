@@ -1,0 +1,8 @@
+# StoreBlocks Code Owners
+# Sensitive areas require review from maintainers before merging.
+
+/packages/cli/ @parvejme24
+/templates/modules/auth/ @parvejme24
+/templates/modules/payments/ @parvejme24
+/templates/modules/storage/ @parvejme24
+/templates/modules/settings/ @parvejme24

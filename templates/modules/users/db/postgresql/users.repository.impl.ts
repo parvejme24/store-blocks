@@ -21,6 +21,7 @@ function rowToUser(row: UserRow): User {
     phone: row.phone || undefined,
     addresses: (row.addresses || []) as any,
     isActive: row.isActive,
+    emailVerified: row.emailVerified,
     credentialsChangedAt: row.credentialsChangedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt
@@ -115,7 +116,8 @@ export class PostgresUserRepository implements UserRepository {
         role: input.role || "customer",
         phone: input.phone,
         addresses: input.addresses || [],
-        isActive: input.isActive ?? true
+        isActive: input.isActive ?? true,
+        emailVerified: input.emailVerified ?? false
       })
       .returning();
 
@@ -132,6 +134,7 @@ export class PostgresUserRepository implements UserRepository {
     if (input.addresses !== undefined) updateValues.addresses = input.addresses;
     if (input.role !== undefined) updateValues.role = input.role;
     if (input.isActive !== undefined) updateValues.isActive = input.isActive;
+    if (input.emailVerified !== undefined) updateValues.emailVerified = input.emailVerified;
 
     const rows = await client
       .update(users)

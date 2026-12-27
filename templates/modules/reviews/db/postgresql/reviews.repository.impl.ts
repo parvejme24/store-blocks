@@ -18,6 +18,7 @@ function rowToReview(row: ReviewRow): Review {
     rating: row.rating,
     comment: row.comment,
     isApproved: row.isApproved,
+    verifiedPurchase: row.verifiedPurchase,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt
   };
@@ -81,7 +82,8 @@ export class PostgresReviewRepository implements ReviewRepository {
         userName: data.userName,
         rating: data.rating,
         comment: data.comment,
-        isApproved: data.isApproved
+        isApproved: data.isApproved,
+        verifiedPurchase: data.verifiedPurchase ?? false
       })
       .returning();
 

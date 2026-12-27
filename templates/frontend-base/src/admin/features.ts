@@ -296,3 +296,48 @@ export const FEATURE_GROUPS: { label: string; ids: FeatureId[] }[] = [
   { label: "People", ids: ["customers"] },
   { label: "Store", ids: ["shipping", "notifications", "settings", "landing-content"] }
 ];
+
+const FEATURE_MODULE_MAP: Partial<Record<FeatureId, string>> = {
+  products: "products",
+  inventory: "products",
+  categories: "categories",
+  brands: "brands",
+  orders: "orders",
+  couriers: "orders",
+  customers: "users",
+  coupons: "coupons",
+  reviews: "reviews",
+  shipping: "shipping",
+  notifications: "notifications",
+  settings: "settings"
+};
+
+const LANDING_FEATURES = new Set<FeatureId>([
+  "overview",
+  "revenue",
+  "products",
+  "inventory",
+  "orders",
+  "couriers",
+  "shipping",
+  "notifications",
+  "settings",
+  "landing-content"
+]);
+
+/**
+ * Returns the admin features visible for the given installed modules and site type.
+ * Unselected modules and store-only features on landing sites are hidden automatically.
+ */
+export function getFeaturesForConfig(
+  installedModules?: string[],
+  siteType: "store" | "landing" = "store"
+): AdminFeature[] {
+  const moduleSet = installedModules ? new Set(installedModules) : null;
+  return ADMIN_FEATURES.filter((feature) => {
+    if (siteType === "landing" && !LANDING_FEATURES.has(feature.id)) return false;
+    const requiredModule = FEATURE_MODULE_MAP[feature.id];
+    if (requiredModule && moduleSet && !moduleSet.has(requiredModule)) return false;
+    return true;
+  });
+}

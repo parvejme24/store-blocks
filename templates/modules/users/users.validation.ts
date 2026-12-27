@@ -25,6 +25,7 @@ export const userSchema = z.object({
   phone: z.string().optional(),
   addresses: z.array(addressSchema).default([]),
   isActive: z.boolean().default(true),
+  emailVerified: z.boolean().default(false),
   credentialsChangedAt: z.coerce.date().nullable().optional(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date()
@@ -43,7 +44,8 @@ export const createUserSchema = z.object({
   role: userRoleSchema.optional().default("customer"),
   phone: z.string().optional(),
   addresses: z.array(addressSchema).optional().default([]),
-  isActive: z.boolean().optional().default(true)
+  isActive: z.boolean().optional().default(true),
+  emailVerified: z.boolean().optional().default(false)
 });
 
 export type CreateUserInput = z.infer<typeof createUserSchema>;
@@ -58,7 +60,8 @@ export type UpdateUserProfileInput = z.infer<typeof updateUserProfileSchema>;
 
 export const adminUpdateUserSchema = updateUserProfileSchema.extend({
   role: userRoleSchema.optional(),
-  isActive: z.boolean().optional()
+  isActive: z.boolean().optional(),
+  emailVerified: z.boolean().optional()
 });
 
 export type AdminUpdateUserInput = z.infer<typeof adminUpdateUserSchema>;

@@ -29,19 +29,31 @@ export function resolvePlan(
 
   scan(modulesDir);
 
+  const siteType = choices.siteType ?? "store";
+  const STORE_ONLY_FALLBACK = new Set(["cart", "wishlist", "brands", "categories", "coupons"]);
+  const isAllowedForSite = (name: string, manifest?: any) => {
+    if (siteType === "store") return true;
+    if (Array.isArray(manifest?.siteTypes)) {
+      return manifest.siteTypes.includes("landing");
+    }
+    return !STORE_ONLY_FALLBACK.has(name);
+  };
+
   // 1. Initial set of modules
   const selectedModules = new Set<string>();
 
-  // Always include core modules
+  // Always include core modules allowed for this site type
   for (const [name, { manifest }] of manifests.entries()) {
-    if (manifest.type === "core") {
+    if (manifest.type === "core" && isAllowedForSite(name, manifest)) {
       selectedModules.add(name);
     }
   }
 
-  // Include user requested features
+  // Include user requested features allowed for this site type
   for (const f of choices.features) {
-    selectedModules.add(f);
+    if (isAllowedForSite(f, manifests.get(f)?.manifest)) {
+      selectedModules.add(f);
+    }
   }
 
   // Storage selection
@@ -54,7 +66,7 @@ export function resolvePlan(
     selectedModules.add(paymentAdapterName);
   }
 
-  // 2. Recursive dependency resolution (dependsOn)
+  // 2. Recursive dependency resolution (dependsOn), respecting siteType
   let changed = true;
   while (changed) {
     changed = false;
@@ -62,7 +74,7 @@ export function resolvePlan(
       const mod = manifests.get(modName);
       if (mod?.manifest.dependsOn) {
         for (const dep of mod.manifest.dependsOn) {
-          if (!selectedModules.has(dep)) {
+          if (!selectedModules.has(dep) && isAllowedForSite(dep, manifests.get(dep)?.manifest)) {
             selectedModules.add(dep);
             changed = true;
           }
