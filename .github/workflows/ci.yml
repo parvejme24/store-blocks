@@ -108,3 +108,46 @@ jobs:
           test -f test-shop/store.config.json
           test -f test-shop/backend/.env.example
           test -f test-shop/frontend/.env.example
+
+  service-health:
+    name: Service Parity Check (MongoDB / PostgreSQL / MinIO)
+    needs: validate-and-test
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: storeblocks
+          POSTGRES_PASSWORD: storeblocks_password
+          POSTGRES_DB: storeblocks
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      minio:
+        image: minio/minio:latest
+        env:
+          MINIO_ROOT_USER: minioadmin
+          MINIO_ROOT_PASSWORD: minioadminpassword
+        ports:
+          - 9000:9000
+        options: >-
+          --entrypoint /bin/sh -c "minio server /data"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify MongoDB, PostgreSQL, and MinIO ports are reachable
+        run: |
+          nc -z localhost 27017
+          nc -z localhost 5432
+          nc -z localhost 9000
+
