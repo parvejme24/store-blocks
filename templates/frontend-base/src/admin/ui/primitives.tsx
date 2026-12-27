@@ -3,16 +3,8 @@
 import { Children, cloneElement, isValidElement, useEffect, useId, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { Eye, MoreHorizontal, Pencil, Search, Trash2, X, type LucideIcon } from "lucide-react";
+import { Eye, Pencil, Search, Trash2, X, type LucideIcon } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from "@/components/ui/dropdown-menu";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -236,38 +228,40 @@ export function Thumb({ src, alt, icon: Icon, size = "h-10 w-10" }: { src?: stri
   );
 }
 
-/** Per-row actions in a shadcn dropdown menu. Edit opens the drawer; Delete asks for confirmation. */
+/** Direct per-row action icon buttons (View, Edit, Delete) — no three-dot dropdown menu. */
 export function RowActions({ name, onView, onEdit, onDelete }: { name: string; onView?: () => void; onEdit: () => void; onDelete: () => void }) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+    <div className="flex items-center justify-end gap-1">
+      {onView && (
         <button
           type="button"
-          aria-label={`Actions for ${name}`}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent data-[state=open]:text-foreground lg:h-8 lg:w-8"
+          onClick={onView}
+          title={`View ${name}`}
+          aria-label={`View ${name}`}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+          <Eye className="h-4 w-4" aria-hidden="true" />
         </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent>
-        <DropdownMenuLabel>{name}</DropdownMenuLabel>
-        {onView && (
-          <DropdownMenuItem onSelect={onView}>
-            <Eye aria-hidden="true" />
-            View details
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuItem onSelect={onEdit}>
-          <Pencil aria-hidden="true" />
-          Edit
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-          <Trash2 aria-hidden="true" />
-          Delete
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      )}
+      <button
+        type="button"
+        onClick={onEdit}
+        title={`Edit ${name}`}
+        aria-label={`Edit ${name}`}
+        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Pencil className="h-4 w-4" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={onDelete}
+        title={`Delete ${name}`}
+        aria-label={`Delete ${name}`}
+        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Trash2 className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </div>
   );
 }
 
