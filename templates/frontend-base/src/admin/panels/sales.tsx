@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
-import { CheckCircle2, Copy, Download, Minus, Plus, PackageCheck, Printer, Send, ShoppingCart, Ticket, Trash2, Truck } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, Copy, Download, Minus, Plus, PackageCheck, Printer, Send, ShoppingCart, Ticket, Trash2, Truck } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import { formatDisplayDate, todayIso } from "@/lib/dates";
 import { downloadCsv, toCsv } from "@/lib/csv";
@@ -12,6 +12,12 @@ import { OrderTimeline } from "@/components/store/OrderTimeline";
 import { Select } from "@/components/ui/Select";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu";
 import {
   ORDER_STATUS_OPTIONS,
   PAYMENT_METHOD_LABEL,
@@ -71,12 +77,21 @@ export const ORDER_TONE: Record<OrderStatus, Tone> = {
 };
 
 const ORDER_STATUS_BADGE_CLASS: Record<OrderStatus, string> = {
-  pending: "border-amber-500/30 bg-amber-500/12 text-amber-700 dark:text-amber-400",
-  confirmed: "border-primary/30 bg-primary/12 text-primary",
-  processing: "border-primary/30 bg-primary/12 text-primary",
-  shipped: "border-sky-500/30 bg-sky-500/12 text-sky-700 dark:text-sky-400",
-  delivered: "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400",
-  cancelled: "border-destructive/30 bg-destructive/12 text-destructive"
+  pending: "border-amber-500/30 bg-amber-500/12 text-amber-700 hover:bg-amber-500/20 dark:text-amber-400",
+  confirmed: "border-primary/30 bg-primary/12 text-primary hover:bg-primary/20",
+  processing: "border-primary/30 bg-primary/12 text-primary hover:bg-primary/20",
+  shipped: "border-sky-500/30 bg-sky-500/12 text-sky-700 hover:bg-sky-500/20 dark:text-sky-400",
+  delivered: "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400",
+  cancelled: "border-destructive/30 bg-destructive/12 text-destructive hover:bg-destructive/20"
+};
+
+const ORDER_STATUS_DOT_CLASS: Record<OrderStatus, string> = {
+  pending: "bg-amber-500",
+  confirmed: "bg-primary",
+  processing: "bg-primary",
+  shipped: "bg-sky-500",
+  delivered: "bg-emerald-500",
+  cancelled: "bg-destructive"
 };
 
 export const PAYMENT_TONE: Record<PaymentStatus, Tone> = { unpaid: "warn", paid: "good", refunded: "neutral" };
@@ -1489,19 +1504,39 @@ export function OrdersPanel({ data, update }: { data: DemoDataset; update: DemoU
                     )}
                   </Td>
                   <Td label="Status" className="lg:whitespace-nowrap">
-                    <div className="flex items-center justify-end gap-1.5 lg:justify-start">
-                      <select
-                        aria-label={`Order status for ${o.orderNumber}`}
-                        value={o.status}
-                        onChange={(e) => applyStatus([o], e.target.value as OrderStatus)}
-                        className={`h-8 cursor-pointer rounded-full border px-3 pr-7 text-xs font-semibold capitalize outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${ORDER_STATUS_BADGE_CLASS[o.status]}`}
-                      >
-                        {ORDER_STATUS_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value} className="bg-popover text-popover-foreground">
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
+                    <div className="flex items-center justify-end lg:justify-start">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            type="button"
+                            aria-label={`Change status for order ${o.orderNumber}`}
+                            className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-semibold capitalize outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${ORDER_STATUS_BADGE_CLASS[o.status]}`}
+                          >
+                            <span className={`h-1.5 w-1.5 rounded-full ${ORDER_STATUS_DOT_CLASS[o.status]}`} aria-hidden="true" />
+                            <span>{o.status}</span>
+                            <ChevronDown className="h-3 w-3 opacity-70" aria-hidden="true" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-40">
+                          {ORDER_STATUS_OPTIONS.map((opt) => {
+                            const value = opt.value as OrderStatus;
+                            const isCurrent = o.status === value;
+                            return (
+                              <DropdownMenuItem
+                                key={value}
+                                onSelect={() => applyStatus([o], value)}
+                                className="flex cursor-pointer items-center justify-between gap-2 text-xs font-medium"
+                              >
+                                <span className="flex items-center gap-2">
+                                  <span className={`h-2 w-2 rounded-full ${ORDER_STATUS_DOT_CLASS[value]}`} aria-hidden="true" />
+                                  {opt.label}
+                                </span>
+                                {isCurrent && <Check className="h-3.5 w-3.5 text-primary" aria-hidden="true" />}
+                              </DropdownMenuItem>
+                            );
+                          })}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </Td>
                   <Td className="border-t border-border/50 pt-2.5 lg:border-0 lg:pt-3 lg:whitespace-nowrap">
