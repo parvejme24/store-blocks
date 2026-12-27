@@ -2134,64 +2134,356 @@ function ShipmentDrawer({ shipment, data, update, onClose }: { shipment: DemoShi
   );
 }
 
+const SHIPMENT_STATUS_OPTIONS: { value: ShipmentStatus; label: string; dot: string; badge: string }[] = [
+  { value: "picked_up", label: "Picked up", dot: "bg-primary", badge: "border-primary/30 bg-primary/12 text-primary hover:bg-primary/20" },
+  { value: "in_transit", label: "In transit", dot: "bg-sky-500", badge: "border-sky-500/30 bg-sky-500/12 text-sky-700 hover:bg-sky-500/20 dark:text-sky-400" },
+  { value: "out_for_delivery", label: "Out for delivery", dot: "bg-amber-500", badge: "border-amber-500/30 bg-amber-500/12 text-amber-700 hover:bg-amber-500/20 dark:text-amber-400" },
+  { value: "delivered", label: "Delivered", dot: "bg-emerald-500", badge: "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400" },
+  { value: "returned", label: "Returned", dot: "bg-destructive", badge: "border-destructive/30 bg-destructive/12 text-destructive hover:bg-destructive/20" }
+];
+
+function shipmentCsv(shipments: DemoShipment[], currency: string): string {
+  return toCsv(
+    ["Order", "Tracking ID", "Courier", "Recipient", "Phone", "Destination", "Items", "COD Amount", "Status", "Created"],
+    shipments.map((s) => [
+      s.orderNumber,
+      s.trackingCode,
+      s.courier,
+      s.recipient,
+      s.phone,
+      s.destination,
+      s.itemsSummary,
+      s.codAmountMinor ? fromMinor(s.codAmountMinor) : "0.00",
+      SHIPMENT_LABEL[s.status],
+      s.createdAt
+    ])
+  ).replace(/$/g, () => (currency ? "" : ""));
+}
+
 export function CouriersPanel({ data, update }: { data: DemoDataset; update: DemoUpdate }) {
   const [creating, setCreating] = useState(false);
   const [shipmentId, setShipmentId] = useState<string | null>(null);
-  const [pending, setPending] = useState<DemoShipment | null>(null);
+  const [pending, setPending] = useState<DemoShipment[] | null>(null);
+  const [statusFilter, setStatusFilter] = useState<"all" | ShipmentStatus>("all");
+  const [courierFilter, setCourierFilter] = useState<string>("all");
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
   const ready = data.orders.filter((o) => o.status === "confirmed" || o.status === "processing").length;
   const shipment = data.shipments.find((s) => s.id === shipmentId);
+
+  const baseFiltered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return data.shipments
+      .filter((s) => courierFilter === "all" || s.courier === courierFilter)
+      .filter(
+        (s) =>
+          !q ||
+          s.orderNumber.toLowerCase().includes(q) ||
+          s.trackingCode.toLowerCase().includes(q) ||
+          s.recipient.toLowerCase().includes(q) ||
+          s.phone.toLowerCase().includes(q) ||
+          s.destination.toLowerCase().includes(q)
+      );
+  }, [data.shipments, courierFilter, query]);
+
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: baseFiltered.length };
+    for (const opt of SHIPMENT_STATUS_OPTIONS) counts[opt.value] = 0;
+    for (const s of baseFiltered) counts[s.status] = (counts[s.status] ?? 0) + 1;
+    return counts;
+  }, [baseFiltered]);
+
+  const visible = useMemo(() => {
+    return baseFiltered.filter((s) => statusFilter === "all" || s.status === statusFilter);
+  }, [baseFiltered, statusFilter]);
+
+  const visibleIds = visible.map((s) => s.id);
+  const selectedVisible = selected.filter((id) => visibleIds.includes(id));
+  const selectedShipments = visible.filter((s) => selectedVisible.includes(s.id));
+  const allChecked = visible.length > 0 && selectedVisible.length === visible.length;
+  const someChecked = selectedVisible.length > 0 && !allChecked;
+  const toggleAll = () => setSelected(allChecked ? [] : visibleIds);
+  const toggleOne = (id: string) => setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+
+  function applyShipmentStatus(targets: DemoShipment[], next: ShipmentStatus) {
+    const ids = new Set(targets.map((s) => s.id));
+    const orderIds = new Set(targets.map((s) => s.orderId));
+    const date = todayIso();
+    update((d) => ({
+      ...d,
+      shipments: d.shipments.map((s) =>
+        !ids.has(s.id) || s.status === next
+          ? s
+          : {
+              ...s,
+              status: next,
+              events: [...s.events, { status: next, at: date, note: SHIPMENT_NOTE[next] }]
+            }
+      ),
+      orders:
+        next === "delivered"
+          ? d.orders.map((o) =>
+              !orderIds.has(o.id) || o.status === "delivered"
+                ? o
+                : { ...o, status: "delivered", events: withStatusEvent(o.events, "delivered", date, "Delivered by courier") }
+            )
+          : d.orders
+    }));
+  }
+
+  function copyTracking(s: DemoShipment) {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(s.trackingCode).catch(() => undefined);
+    }
+    setCopiedId(s.id);
+    setTimeout(() => setCopiedId((cur) => (cur === s.id ? null : cur)), 1500);
+  }
+
+  function exportShipments() {
+    const rows = selectedShipments.length > 0 ? selectedShipments : visible;
+    downloadCsv(`shipments-${todayIso() || "all"}.csv`, shipmentCsv(rows, data.settings.currency));
+  }
+
+  const deliveredCount = data.shipments.filter((s) => s.status === "delivered").length;
+  const returnedCount = data.shipments.filter((s) => s.status === "returned").length;
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
         <StatCard label="Ready to ship" value={String(ready)} hint="Confirmed or processing" icon={PackageCheck} />
         <StatCard label="On the road" value={String(data.shipments.filter((s) => s.status !== "delivered" && s.status !== "returned").length)} hint="Picked up or delivering" icon={Truck} />
-        <StatCard label="Delivered" value={String(data.shipments.filter((s) => s.status === "delivered").length)} />
+        <StatCard label="Delivered" value={String(deliveredCount)} hint={`${returnedCount} returned`} />
         <StatCard
           label="Cash to collect"
           value={formatPrice(data.shipments.filter((s) => s.status !== "delivered" && s.status !== "returned").reduce((sum, s) => sum + s.codAmountMinor, 0), data.settings.currency)}
-          hint="Cash on delivery"
+          hint="Pending COD parcels"
         />
       </div>
 
       <Panel
         title="Shipments"
-        description="Hand confirmed orders to a Bangladeshi courier. Each shipment has its own delivery timeline."
+        description="Track parcels, update delivery stages, filter by courier partner, and export daily manifests."
         action={
-          <button type="button" onClick={() => setCreating(true)} className={BUTTON.primary}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            New shipment
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={exportShipments} disabled={visible.length === 0} className={BUTTON.secondary}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Export CSV{selectedVisible.length ? ` (${selectedVisible.length})` : ""}
+            </button>
+            <button type="button" onClick={() => setCreating(true)} className={BUTTON.primary}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              New shipment
+            </button>
+          </div>
         }
       >
+        {/* Status filter tabs */}
+        <div role="tablist" aria-label="Shipment status" className="flex w-full gap-1.5 overflow-x-auto pb-1">
+          {[{ value: "all" as const, label: "All" }, ...SHIPMENT_STATUS_OPTIONS.map((o) => ({ value: o.value, label: o.label }))].map((tab) => {
+            const active = statusFilter === tab.value;
+            const count = statusCounts[tab.value] ?? 0;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setStatusFilter(tab.value)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  active
+                    ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                    : "border-border/80 bg-background/40 text-muted-foreground hover:bg-accent hover:text-foreground"
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums leading-none ${
+                    active ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <Toolbar search={query} onSearch={setQuery} placeholder="Search order, tracking ID, customer, or phone">
+          <div className="w-48">
+            <Select<string>
+              label="Courier"
+              value={courierFilter}
+              options={[{ value: "all", label: "All couriers" }, ...COURIERS.map((c) => ({ value: c, label: c }))]}
+              onChange={setCourierFilter}
+            />
+          </div>
+        </Toolbar>
+
+        {/* Bulk action bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/80 bg-background/40 px-4 py-2.5 text-sm">
+          <label className="flex cursor-pointer items-center gap-3">
+            <Checkbox checked={allChecked ? true : someChecked ? "indeterminate" : false} onCheckedChange={toggleAll} aria-label="Select all shown shipments" />
+            <span className="text-muted-foreground">
+              {selectedVisible.length > 0 ? `${selectedVisible.length} selected` : `${visible.length} ${visible.length === 1 ? "shipment" : "shipments"} shown`}
+            </span>
+          </label>
+          {selectedVisible.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => applyShipmentStatus(selectedShipments, "in_transit")}
+                className="rounded-lg border border-border/80 bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent"
+              >
+                Mark In transit
+              </button>
+              <button
+                type="button"
+                onClick={() => applyShipmentStatus(selectedShipments, "delivered")}
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/12 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Mark Delivered
+              </button>
+              <button
+                type="button"
+                onClick={() => applyShipmentStatus(selectedShipments, "returned")}
+                className="rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10"
+              >
+                Mark Returned
+              </button>
+              <button type="button" onClick={() => setSelected([])} className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground">
+                Clear
+              </button>
+              <button type="button" onClick={() => setPending(selectedShipments)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10">
+                Delete selected
+              </button>
+            </div>
+          )}
+        </div>
+
         {data.shipments.length === 0 ? (
           <EmptyState icon={Truck} title="No shipments yet" body="Create a shipment from a confirmed order to hand it to a courier." />
+        ) : visible.length === 0 ? (
+          <EmptyState
+            icon={Truck}
+            title="No shipments match"
+            body="Try another status tab, courier partner, or search term."
+            action={
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter("all");
+                  setCourierFilter("all");
+                  setQuery("");
+                }}
+                className={BUTTON.secondary}
+              >
+                Reset filters
+              </button>
+            }
+          />
         ) : (
-          <Table head={["Order", "Courier", "Recipient", "Cash on delivery", "Status", ""]}>
-            {data.shipments.map((s) => (
-              <Tr key={s.id}>
-                <Td>
-                  <button type="button" onClick={() => setShipmentId(s.id)} className="text-left">
-                    <span className="block font-semibold hover:text-primary">{s.orderNumber}</span>
-                    <span className="block font-mono text-xs text-muted-foreground">{s.trackingCode}</span>
-                  </button>
-                </Td>
-                <Td label="Courier">{s.courier}</Td>
-                <Td label="Recipient">
-                  <span className="min-w-0 text-right">
-                    <span className="block font-medium">{s.recipient}</span>
-                    <span className="block text-xs text-muted-foreground">{s.destination}</span>
-                  </span>
-                </Td>
-                <Td label="Cash on delivery" className="tabular-nums">{s.codAmountMinor ? formatPrice(s.codAmountMinor, data.settings.currency) : "Prepaid"}</Td>
-                <Td label="Status">
-                  <Pill tone={SHIPMENT_TONE[s.status]}>{SHIPMENT_LABEL[s.status]}</Pill>
-                </Td>
-                <Td>
-                  <RowActions name={`shipment ${s.trackingCode}`} onEdit={() => setShipmentId(s.id)} onDelete={() => setPending(s)} />
-                </Td>
-              </Tr>
-            ))}
+          <Table head={["Order / Tracking", "Courier", "Recipient", "COD", "Status", ""]}>
+            {visible.map((s) => {
+              const statusOpt = SHIPMENT_STATUS_OPTIONS.find((o) => o.value === s.status) ?? SHIPMENT_STATUS_OPTIONS[0];
+              return (
+                <Tr key={s.id}>
+                  <Td className="lg:whitespace-nowrap">
+                    <div className="flex items-center gap-3">
+                      <Checkbox checked={selected.includes(s.id)} onCheckedChange={() => toggleOne(s.id)} aria-label={`Select shipment ${s.trackingCode}`} />
+                      <div className="min-w-0">
+                        <button type="button" onClick={() => setShipmentId(s.id)} className="block font-semibold hover:text-primary">
+                          {s.orderNumber}
+                        </button>
+                        <div className="flex items-center gap-1">
+                          <span className="font-mono text-xs text-muted-foreground">{s.trackingCode}</span>
+                          <button
+                            type="button"
+                            onClick={() => copyTracking(s)}
+                            title="Copy tracking ID"
+                            aria-label={`Copy tracking ID ${s.trackingCode}`}
+                            className="inline-flex h-5 w-5 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+                          >
+                            {copiedId === s.id ? <Check className="h-3 w-3 text-emerald-500" aria-hidden="true" /> : <Copy className="h-3 w-3" aria-hidden="true" />}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </Td>
+                  <Td label="Courier" className="lg:whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <Truck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                      {s.courier}
+                    </span>
+                  </Td>
+                  <Td label="Recipient">
+                    <span className="flex min-w-0 flex-col items-end text-right lg:items-start lg:text-left">
+                      <span className="block font-medium">{s.recipient}</span>
+                      <span className="block font-mono text-xs text-muted-foreground">{s.phone}</span>
+                      <span className="block max-w-[220px] truncate text-xs text-muted-foreground">{s.destination}</span>
+                    </span>
+                  </Td>
+                  <Td label="COD" className="tabular-nums font-medium lg:whitespace-nowrap">
+                    {s.codAmountMinor ? formatPrice(s.codAmountMinor, data.settings.currency) : <span className="text-muted-foreground">Prepaid</span>}
+                  </Td>
+                  <Td label="Status" className="lg:whitespace-nowrap">
+                    <div className="flex items-center justify-end lg:justify-start">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            type="button"
+                            aria-label={`Change status for shipment ${s.trackingCode}`}
+                            className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${statusOpt.badge}`}
+                          >
+                            <span className={`h-1.5 w-1.5 rounded-full ${statusOpt.dot}`} aria-hidden="true" />
+                            <span>{statusOpt.label}</span>
+                            <ChevronDown className="h-3 w-3 opacity-70" aria-hidden="true" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-44">
+                          {SHIPMENT_STATUS_OPTIONS.map((opt) => (
+                            <DropdownMenuItem
+                              key={opt.value}
+                              onSelect={() => applyShipmentStatus([s], opt.value)}
+                              className="flex cursor-pointer items-center justify-between gap-2 text-xs font-medium"
+                            >
+                              <span className="flex items-center gap-2">
+                                <span className={`h-2 w-2 rounded-full ${opt.dot}`} aria-hidden="true" />
+                                {opt.label}
+                              </span>
+                              {s.status === opt.value && <Check className="h-3.5 w-3.5 text-primary" aria-hidden="true" />}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </Td>
+                  <Td className="border-t border-border/50 pt-2.5 lg:border-0 lg:pt-3 lg:whitespace-nowrap">
+                    <div className="flex items-center justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setShipmentId(s.id)}
+                        title={`Manage shipment ${s.trackingCode}`}
+                        aria-label={`Manage shipment ${s.trackingCode}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                      >
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPending([s])}
+                        title={`Delete shipment ${s.trackingCode}`}
+                        aria-label={`Delete shipment ${s.trackingCode}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </Td>
+                </Tr>
+              );
+            })}
           </Table>
         )}
       </Panel>
@@ -2206,11 +2498,15 @@ export function CouriersPanel({ data, update }: { data: DemoDataset; update: Dem
 
       <ConfirmDialog
         open={pending !== null}
-        title={`Delete shipment ${pending?.trackingCode ?? ""}?`}
-        body="The tracking record is removed. The order status does not change, so update the order if needed."
-        confirmLabel="Delete shipment"
+        title={pending && pending.length > 1 ? `Delete ${pending.length} shipments?` : `Delete shipment ${pending?.[0]?.trackingCode ?? ""}?`}
+        body="The tracking records are removed. Order statuses do not change, so update the orders if needed."
+        confirmLabel={pending && pending.length > 1 ? `Delete ${pending.length} shipments` : "Delete shipment"}
         onConfirm={() => {
-          if (pending) update((d) => ({ ...d, shipments: d.shipments.filter((s) => s.id !== pending.id) }));
+          if (pending) {
+            const ids = new Set(pending.map((s) => s.id));
+            update((d) => ({ ...d, shipments: d.shipments.filter((s) => !ids.has(s.id)) }));
+            setSelected((cur) => cur.filter((id) => !ids.has(id)));
+          }
           setPending(null);
         }}
         onCancel={() => setPending(null)}
