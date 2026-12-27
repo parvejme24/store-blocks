@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate-and-test:
+    name: Validate, Lint, Typecheck, Build & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate module manifests
+        run: npm run validate:manifests
+
+      - name: Lint workspaces
+        run: npm run lint
+
+      - name: Typecheck workspaces
+        run: npm run typecheck
+
+      - name: Build workspaces
+        run: npm run build
+
+      - name: Run unit & generator tests
+        run: npm test
+
+      - name: Security audit (advisory)
+        run: npm audit --audit-level=high || true
+
+      - name: Typecheck frontend template
+        run: |
+          npm --prefix templates/frontend-base ci
+          npx tsc --noEmit --project templates/frontend-base/tsconfig.json
+
+  generation-matrix:
+    name: CLI Generation Matrix (${{ matrix.site }} / ${{ matrix.db }} / ${{ matrix.storage }})
+    needs: validate-and-test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - site: store
+            db: mongodb
+            storage: cloudinary
+            payments: cod,stripe
+            layout: fashion
+            theme: minimal
+          - site: store
+            db: postgresql
+            storage: s3
+            payments: cod,sslcommerz
+            layout: electronics
+            theme: bold
+          - site: landing
+            db: mongodb
+            storage: local
+            payments: cod
+            layout: honey-landing
+            theme: elegant
+          - site: landing
+            db: postgresql
+            storage: cloudinary
+            payments: sslcommerz
+            layout: fashion-landing
+            theme: minimal
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies & build CLI
+        run: |
+          npm ci
+          npm run build
+
+      - name: Generate project
+        run: |
+          node packages/cli/dist/index.js test-shop \
+            --site "${{ matrix.site }}" \
+            --db "${{ matrix.db }}" \
+            --storage "${{ matrix.storage }}" \
+            --payments "${{ matrix.payments }}" \
+            --layout "${{ matrix.layout }}" \
+            --theme "${{ matrix.theme }}" \
+            --yes
+          test -f test-shop/store.config.json
+          test -f test-shop/backend/.env.example
+          test -f test-shop/frontend/.env.example

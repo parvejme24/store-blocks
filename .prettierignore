@@ -1,0 +1,8 @@
+node_modules
+dist
+.next
+out
+coverage
+packages/cli/templates
+package-lock.json
+*.tsbuildinfo
