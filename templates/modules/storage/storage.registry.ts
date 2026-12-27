@@ -6,6 +6,10 @@ export function registerStorageAdapter(adapter: StorageAdapter): void {
   activeAdapter = adapter;
 }
 
+export function tryGetStorageAdapter(): StorageAdapter | null {
+  return activeAdapter;
+}
+
 export function getStorageAdapter(): StorageAdapter {
   if (!activeAdapter) {
     throw new Error(

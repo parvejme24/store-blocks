@@ -194,6 +194,21 @@ export class PostgresProductRepository implements ProductRepository {
 
     return rows.length > 0;
   }
+
+  async incrementStock(id: string, qty: number, tx?: TxContext): Promise<boolean> {
+    if (qty <= 0) return false;
+    const client = this.resolveClient(tx);
+    const rows = await client
+      .update(products)
+      .set({
+        stock: sql`${products.stock} + ${qty}`,
+        updatedAt: new Date()
+      })
+      .where(eq(products.id, id))
+      .returning({ id: products.id });
+
+    return rows.length > 0;
+  }
 }
 
 

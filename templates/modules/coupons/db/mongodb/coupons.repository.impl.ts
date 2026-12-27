@@ -19,6 +19,9 @@ function toCoupon(doc: ICouponDocument): Coupon {
     minOrderMinor: obj.minOrderMinor,
     maxDiscountMinor: obj.maxDiscountMinor ?? null,
     usageLimit: obj.usageLimit ?? null,
+    perUserLimit: obj.perUserLimit ?? null,
+    applicableProductIds: obj.applicableProductIds || [],
+    applicableCategoryIds: obj.applicableCategoryIds || [],
     usedCount: obj.usedCount || 0,
     expiresAt: obj.expiresAt ?? null,
     isActive: obj.isActive,
@@ -83,6 +86,9 @@ export class MongoCouponRepository implements CouponRepository {
           minOrderMinor: input.minOrderMinor || 0,
           maxDiscountMinor: input.maxDiscountMinor,
           usageLimit: input.usageLimit,
+          perUserLimit: input.perUserLimit,
+          applicableProductIds: input.applicableProductIds || [],
+          applicableCategoryIds: input.applicableCategoryIds || [],
           expiresAt: input.expiresAt,
           isActive: input.isActive ?? true
         }

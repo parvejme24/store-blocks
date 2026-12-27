@@ -21,6 +21,9 @@ function rowToCoupon(row: CouponRow): Coupon {
     minOrderMinor: row.minOrderMinor,
     maxDiscountMinor: row.maxDiscountMinor ?? null,
     usageLimit: row.usageLimit ?? null,
+    perUserLimit: row.perUserLimit ?? null,
+    applicableProductIds: row.applicableProductIds || [],
+    applicableCategoryIds: row.applicableCategoryIds || [],
     usedCount: row.usedCount,
     expiresAt: row.expiresAt ?? null,
     isActive: row.isActive,
@@ -96,6 +99,9 @@ export class PostgresCouponRepository implements CouponRepository {
         minOrderMinor: input.minOrderMinor || 0,
         maxDiscountMinor: input.maxDiscountMinor,
         usageLimit: input.usageLimit,
+        perUserLimit: input.perUserLimit,
+        applicableProductIds: input.applicableProductIds || [],
+        applicableCategoryIds: input.applicableCategoryIds || [],
         expiresAt: input.expiresAt,
         isActive: input.isActive ?? true
       })
@@ -115,6 +121,9 @@ export class PostgresCouponRepository implements CouponRepository {
     if (input.minOrderMinor !== undefined) updateValues.minOrderMinor = input.minOrderMinor;
     if (input.maxDiscountMinor !== undefined) updateValues.maxDiscountMinor = input.maxDiscountMinor;
     if (input.usageLimit !== undefined) updateValues.usageLimit = input.usageLimit;
+    if (input.perUserLimit !== undefined) updateValues.perUserLimit = input.perUserLimit;
+    if (input.applicableProductIds !== undefined) updateValues.applicableProductIds = input.applicableProductIds;
+    if (input.applicableCategoryIds !== undefined) updateValues.applicableCategoryIds = input.applicableCategoryIds;
     if (input.expiresAt !== undefined) updateValues.expiresAt = input.expiresAt;
     if (input.isActive !== undefined) updateValues.isActive = input.isActive;
 

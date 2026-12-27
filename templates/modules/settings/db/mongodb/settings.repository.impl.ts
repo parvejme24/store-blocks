@@ -36,12 +36,12 @@ function toSettings(doc: ISettingsDocument): Settings {
 export class MongoSettingsRepository implements SettingsRepository {
   async get(tx?: TxContext): Promise<Settings> {
     const session = tx as ClientSession | undefined;
-    let doc = await SettingsModel.findOne().session(session || null);
-    if (!doc) {
-      const [newDoc] = await SettingsModel.create([{}], { session: session || undefined });
-      doc = newDoc;
-    }
-    return toSettings(doc!);
+    const doc = await SettingsModel.findOne().session(session || null);
+    if (doc) return toSettings(doc);
+    // First run: create the single settings record with its schema defaults.
+    const [created] = await SettingsModel.create([{}], { session: session || undefined });
+    if (!created) throw new Error("Could not create the store settings record.");
+    return toSettings(created);
   }
 
   async update(input: UpdateSettingsInput, tx?: TxContext): Promise<Settings> {

@@ -11,6 +11,7 @@ export interface CreateReviewData {
   rating: number;
   comment: string;
   isApproved: boolean;
+  verifiedPurchase?: boolean;
 }
 
 export interface ReviewRepository {

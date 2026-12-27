@@ -12,6 +12,9 @@ export const couponSchema = z.object({
   minOrderMinor: moneyMinorSchema.default(0),
   maxDiscountMinor: moneyMinorSchema.nullable().optional(),
   usageLimit: z.number().int().min(1).nullable().optional(),
+  perUserLimit: z.number().int().min(1).nullable().optional(),
+  applicableProductIds: z.array(z.string()).default([]),
+  applicableCategoryIds: z.array(z.string()).default([]),
   usedCount: z.number().int().default(0),
   expiresAt: z.coerce.date().nullable().optional(),
   isActive: z.boolean().default(true),
@@ -28,6 +31,9 @@ export const createCouponSchema = z.object({
   minOrderMinor: moneyMinorSchema.optional().default(0),
   maxDiscountMinor: moneyMinorSchema.nullable().optional(),
   usageLimit: z.number().int().min(1).nullable().optional(),
+  perUserLimit: z.number().int().min(1).nullable().optional(),
+  applicableProductIds: z.array(z.string()).optional().default([]),
+  applicableCategoryIds: z.array(z.string()).optional().default([]),
   expiresAt: z.coerce.date().nullable().optional(),
   isActive: z.boolean().optional().default(true)
 });
@@ -39,7 +45,9 @@ export type UpdateCouponInput = z.infer<typeof updateCouponSchema>;
 
 export const applyCouponSchema = z.object({
   code: z.string().min(1, "Coupon code is required").toUpperCase(),
-  subtotalMinor: moneyMinorSchema
+  subtotalMinor: moneyMinorSchema,
+  productIds: z.array(z.string()).optional(),
+  categoryIds: z.array(z.string()).optional()
 });
 
 export type ApplyCouponInput = z.infer<typeof applyCouponSchema>;

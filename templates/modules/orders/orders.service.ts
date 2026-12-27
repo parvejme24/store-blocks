@@ -181,11 +181,28 @@ export class OrderService {
     return updated ?? existing;
   }
 
-  /** Records a failed or cancelled attempt. A paid order is never downgraded. */
+  /**
+   * Records a failed or cancelled payment attempt and releases reserved stock once.
+   * Guarded idempotently so repeated webhooks never double-restock or downgrade a paid order.
+   */
   async markPaymentFailed(orderId: string, transactionId: string, tx?: TxContext): Promise<void> {
-    const existing = await this.orderRepo.findById(orderId, tx);
-    if (!existing || existing.paymentStatus === "paid") return;
-    await this.orderRepo.updatePaymentStatus(orderId, "failed", transactionId, tx);
+    const release = async (session?: TxContext) => {
+      const existing = await this.orderRepo.findById(orderId, session);
+      if (!existing || existing.paymentStatus === "paid" || existing.paymentStatus === "failed") return;
+      await this.orderRepo.updatePaymentStatus(orderId, "failed", transactionId, session);
+      if (existing.status === "pending") {
+        await this.orderRepo.updateStatus(orderId, "cancelled", session);
+      }
+      for (const item of existing.items) {
+        await this.productRepo.incrementStock(item.productId, item.quantity, session);
+      }
+    };
+
+    if (tx) {
+      await release(tx);
+    } else {
+      await this.uow.run((session) => release(session));
+    }
   }
 
   async markOrderPaid(

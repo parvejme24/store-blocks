@@ -24,7 +24,7 @@ export class BrandController {
 
   getById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const brand = await this.service.getBrandById(req.params.id!);
+      const brand = await this.service.getBrandById(String(req.params.id));
       res.status(200).json({
         success: true,
         data: brand
@@ -36,7 +36,7 @@ export class BrandController {
 
   getBySlug = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const brand = await this.service.getBrandBySlug(req.params.slug!);
+      const brand = await this.service.getBrandBySlug(String(req.params.slug));
       res.status(200).json({
         success: true,
         data: brand
@@ -60,7 +60,7 @@ export class BrandController {
 
   update = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const brand = await this.service.updateBrand(req.params.id!, req.body);
+      const brand = await this.service.updateBrand(String(req.params.id), req.body);
       res.status(200).json({
         success: true,
         data: brand
@@ -72,7 +72,7 @@ export class BrandController {
 
   delete = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      await this.service.deleteBrand(req.params.id!);
+      await this.service.deleteBrand(String(req.params.id));
       res.status(204).send();
     } catch (error) {
       next(error);

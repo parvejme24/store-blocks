@@ -29,6 +29,7 @@ function toUser(doc: IUserDocument): User {
       isDefault: a.isDefault || false
     })),
     isActive: obj.isActive,
+    emailVerified: Boolean(obj.emailVerified),
     credentialsChangedAt: obj.credentialsChangedAt,
     createdAt: obj.createdAt,
     updatedAt: obj.updatedAt
@@ -107,7 +108,8 @@ export class MongoUserRepository implements UserRepository {
           role: input.role || "customer",
           phone: input.phone,
           addresses: input.addresses || [],
-          isActive: input.isActive ?? true
+          isActive: input.isActive ?? true,
+          emailVerified: input.emailVerified ?? false
         }
       ],
       { session: session || undefined }

@@ -8,6 +8,9 @@ export interface ICouponDocument extends Document {
   minOrderMinor: number;
   maxDiscountMinor?: number | null;
   usageLimit?: number | null;
+  perUserLimit?: number | null;
+  applicableProductIds: string[];
+  applicableCategoryIds: string[];
   usedCount: number;
   expiresAt?: Date | null;
   isActive: boolean;
@@ -23,6 +26,9 @@ const CouponSchema = new Schema<ICouponDocument>(
     minOrderMinor: { type: Number, default: 0 },
     maxDiscountMinor: { type: Number, default: null },
     usageLimit: { type: Number, default: null },
+    perUserLimit: { type: Number, default: null },
+    applicableProductIds: { type: [String], default: [] },
+    applicableCategoryIds: { type: [String], default: [] },
     usedCount: { type: Number, default: 0 },
     expiresAt: { type: Date, default: null },
     isActive: { type: Boolean, default: true, index: true }

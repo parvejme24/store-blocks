@@ -6,9 +6,26 @@ import {
   ProductQuery
 } from "./products.validation.js";
 import { ProductRepository } from "./products.repository.js";
+import { tryGetStorageAdapter } from "../storage/storage.registry.js";
+import { logger } from "../../utils/logger.js";
 
 export class ProductService {
   constructor(private readonly productRepo: ProductRepository) {}
+
+  /** Best-effort cleanup of removed media objects from the active storage adapter. */
+  private async deleteRemovedImages(keys: string[]): Promise<void> {
+    const adapter = tryGetStorageAdapter();
+    if (!adapter || keys.length === 0) return;
+    await Promise.all(
+      keys.map(async (key) => {
+        try {
+          await adapter.delete(key);
+        } catch (err) {
+          logger.warn({ key, err: err instanceof Error ? err.message : err }, "Failed to delete removed product image from storage");
+        }
+      })
+    );
+  }
 
   async getProducts(query: ProductQuery): Promise<Paginated<Product>> {
     return this.productRepo.findMany(query);
@@ -87,6 +104,15 @@ export class ProductService {
     if (!updated) {
       throw new AppError(ErrorCodes.PRODUCT_NOT_FOUND, `Product not found with id: ${id}`, 404);
     }
+
+    if (input.images) {
+      const keptKeys = new Set(updated.images.map((img) => img.key));
+      const removedKeys = existing.images
+        .map((img) => img.key)
+        .filter((key) => key && !keptKeys.has(key));
+      await this.deleteRemovedImages(removedKeys);
+    }
+
     return updated;
   }
 
@@ -100,6 +126,8 @@ export class ProductService {
     if (!deleted) {
       throw new AppError(ErrorCodes.PRODUCT_NOT_FOUND, `Could not delete product with id: ${id}`, 404);
     }
+
+    await this.deleteRemovedImages(existing.images.map((img) => img.key).filter(Boolean));
   }
 
   async decrementStock(id: string, qty: number, tx?: TxContext): Promise<void> {

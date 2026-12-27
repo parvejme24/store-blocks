@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { requireAdmin } from "../auth/auth.middleware.js";
 import { validate } from "../../middlewares/validate.js";
 import { updateSettingsSchema } from "./settings.validation.js";
 import { SettingsController } from "./settings.controller.js";
@@ -15,6 +16,7 @@ export function createSettingsRouter(
   router.get("/", controller.get);
   router.patch(
     "/",
+    requireAdmin,
     validate({ body: updateSettingsSchema }),
     controller.update
   );

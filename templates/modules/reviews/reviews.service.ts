@@ -29,7 +29,8 @@ export class ReviewService {
     userId: string,
     userName: string,
     input: CreateReviewInput,
-    tx?: TxContext
+    tx?: TxContext,
+    verifiedPurchase = false
   ): Promise<Review> {
     const product = await this.productRepo.findById(input.productId, tx);
     if (!product || !product.isActive) {
@@ -43,7 +44,8 @@ export class ReviewService {
         userName,
         rating: input.rating,
         comment: input.comment,
-        isApproved: false // Requires admin approval per conventions
+        isApproved: false, // Requires admin approval per conventions
+        verifiedPurchase
       },
       tx
     );

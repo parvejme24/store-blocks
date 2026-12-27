@@ -33,6 +33,7 @@ export interface AuthUser {
   name: string;
   email: string;
   role: "customer" | "admin";
+  emailVerified?: boolean;
 }
 
 export interface AuthResponse {
@@ -46,3 +47,8 @@ export interface AuthResponse {
 export const forgotPasswordSchema = z.object({ email: z.string().trim().toLowerCase().email().max(254) });
 export const verifyOtpSchema = forgotPasswordSchema.extend({ code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code") });
 export const resetPasswordSchema = forgotPasswordSchema.extend({ resetToken: z.string().regex(/^[a-f0-9]{64}$/), password: z.string().min(8).max(72) });
+export const requestEmailVerificationSchema = z.object({ email: z.string().trim().toLowerCase().email().max(254) });
+export const verifyEmailSchema = requestEmailVerificationSchema.extend({
+  code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code"),
+  verificationToken: z.string().min(16)
+});

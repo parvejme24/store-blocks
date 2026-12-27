@@ -15,5 +15,6 @@ export interface ProductRepository {
   update(id: string, input: UpdateProductInput, tx?: TxContext): Promise<Product | null>;
   delete(id: string, tx?: TxContext): Promise<boolean>;
   decrementStock(id: string, qty: number, tx?: TxContext): Promise<boolean>;
+  incrementStock(id: string, qty: number, tx?: TxContext): Promise<boolean>;
 }
 

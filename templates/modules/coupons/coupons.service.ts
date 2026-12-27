@@ -74,6 +74,30 @@ export class CouponService {
       );
     }
 
+    if (
+      coupon.applicableProductIds.length > 0 &&
+      input.productIds &&
+      !input.productIds.some((id) => coupon.applicableProductIds.includes(id))
+    ) {
+      throw new AppError(
+        "COUPON_PRODUCT_NOT_ELIGIBLE",
+        "This coupon does not apply to the products in your cart",
+        422
+      );
+    }
+
+    if (
+      coupon.applicableCategoryIds.length > 0 &&
+      input.categoryIds &&
+      !input.categoryIds.some((id) => coupon.applicableCategoryIds.includes(id))
+    ) {
+      throw new AppError(
+        "COUPON_CATEGORY_NOT_ELIGIBLE",
+        "This coupon does not apply to the categories in your cart",
+        422
+      );
+    }
+
     let discountMinor = 0;
     if (coupon.discountType === "fixed") {
       discountMinor = coupon.discountValue;

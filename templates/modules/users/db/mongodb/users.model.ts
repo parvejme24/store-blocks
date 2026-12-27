@@ -18,6 +18,7 @@ export interface IUserDocument extends Document {
     isDefault: boolean;
   }>;
   isActive: boolean;
+  emailVerified: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -45,7 +46,8 @@ const UserSchema = new Schema<IUserDocument>(
     role: { type: String, enum: ["customer", "admin"], default: "customer", index: true },
     phone: { type: String },
     addresses: { type: [AddressSchema], default: [] },
-    isActive: { type: Boolean, default: true, index: true }
+    isActive: { type: Boolean, default: true, index: true },
+    emailVerified: { type: Boolean, default: false }
   },
   {
     timestamps: true
